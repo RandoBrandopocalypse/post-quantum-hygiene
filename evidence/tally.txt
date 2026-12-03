@@ -1,0 +1,11 @@
+# 10-sample tally 2026-12-02 23:13:35 CST
+slack.com	default-offer PQ chosen: 0/10	PQ-only accepted: 0/10
+hooks.slack.com	default-offer PQ chosen: 0/10	PQ-only accepted: 0/10
+files.slack.com	default-offer PQ chosen: 10/10	PQ-only accepted: 10/10
+app.slack.com	default-offer PQ chosen: 0/10	PQ-only accepted: 0/10
+wss-primary.slack.com	default-offer PQ chosen: 2/10	PQ-only accepted: 0/10
+api.slack.com	default-offer PQ chosen: 0/10	PQ-only accepted: 0/10
+github.com	default-offer PQ chosen: 0/10	PQ-only accepted: 0/10
+api.github.com	default-offer PQ chosen: 0/10	PQ-only accepted: 0/10
+codeload.github.com	default-offer PQ chosen: 0/10	PQ-only accepted: 0/10
+objects.githubusercontent.com	default-offer PQ chosen: 10/10	PQ-only accepted: 10/10

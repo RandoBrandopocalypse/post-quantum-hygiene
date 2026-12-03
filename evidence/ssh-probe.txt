@@ -1,0 +1,4 @@
+debug1: Connection established.
+debug1: kex_exchange_identification: banner line 5: Connection: close
+kex_exchange_identification: Connection closed by remote host
+Connection closed by [probe-network] port 22

@@ -1,0 +1,55 @@
+# Quantum hygiene: keep long-lived secrets safe until Slack and GitHub's HTTPS add post-quantum key exchange
+
+Free skills (and a bot template draft) that help anyone check which of their apps use post-quantum key exchange, and keep secrets out of the ones that do not yet. "Quantum hygiene" is the pack's name, not a promise: nothing here makes anything "quantum-safe".
+
+## The facts in 5 lines (tested Dec 2, 2026)
+
+1. Slack's main servers (slack.com, app.slack.com, api.slack.com, hooks.slack.com) and GitHub's website and API use classical key exchange only (X25519). Post-quantum HTTPS on GitHub is not announced yet, and we found no Slack announcement.
+2. Credit to GitHub: its SSH already offers post-quantum hybrid key exchange (mlkem768x25519-sha256). Google, Cloudflare, Vercel, Discord, GitLab.com, X, Notion and Linear already use the hybrid on the HTTPS hosts we tested. The Microsoft Teams hosts we tested are classical too.
+3. There is no breach. Nothing is readable today. Today's lock is strong.
+4. The risk is "harvest now, decrypt later": traffic recorded now could be opened by a future quantum computer, which does not exist yet.
+5. So: keep anything that must stay secret for years out of classical-only apps, rotate what is already there, and use SSH for git.
+
+Is the new key exchange slower? Chrome measured a 4% median increase in handshake time on desktop (May 23, 2024). It said that was not noticeable in everyday desktop metrics, and was more noticeable on slower mobile links. Cloudflare cites the same 4% figure (Oct 28, 2025). The extra cost is a little more data in the handshake, not slower math. We did not measure this ourselves. Details in FACTS.md.
+
+We did not discover this; several independent scanners listed github.com and slack.com as classical before us (see SOURCES.md). This pack is the user-side guide: what to keep off those connections, and how to check for yourself.
+
+Full fact check with labels: [FACTS.md](FACTS.md). Every source: [SOURCES.md](SOURCES.md).
+
+## Skills
+
+| Skill | Use it when |
+|---|---|
+| [quantum-hygiene-router](skills/quantum-hygiene-router/SKILL.md) | Start here. Picks the right skill. |
+| [harvest-now-decrypt-later](skills/harvest-now-decrypt-later/SKILL.md) | Explain the risk calmly to anyone. |
+| [quantum-safe-check](skills/quantum-safe-check/SKILL.md) | Test whether any service's connection uses post-quantum key exchange. Includes `scripts/pq-check.sh`. |
+| [slack-quantum-hygiene](skills/slack-quantum-hygiene/SKILL.md) | What never goes in Slack, cleanup, bot and webhook rules. |
+| [github-quantum-hygiene](skills/github-quantum-hygiene/SKILL.md) | SSH remotes, secrets out of repos, tokens, commit signing. |
+
+Each skill is a plain `SKILL.md` that any AI assistant (or a person) can follow.
+
+## Quick test
+
+```bash
+./skills/quantum-safe-check/scripts/pq-check.sh slack.com github.com gitlab.com
+```
+
+Needs OpenSSL 3.5 or newer (`openssl version`). Older tools, including many curl builds and the curl built into macOS, cannot offer the new key exchange and will show "classical" for every site, which proves nothing. No login, no data sent.
+
+## Bot template (draft)
+
+[bot/](bot/): name ideas, description and instructions for an assistant that walks a user through the checkup.
+
+## Tests
+
+`tests/run-tests.sh` runs every command in the skills, using throwaway keys and repos. Some tests check today's facts (for example "slack.com is classical"). If one of those fails later, the provider probably upgraded. Re-test and update the facts.
+
+## Limits
+
+- Results come from one network location. Other regions or servers can answer differently; run the tests yourself.
+- This covers data in transit only, and key exchange only. Certificates and signatures are still classical everywhere; that is a separate, later step.
+- Not legal or compliance advice.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -1,0 +1,18 @@
+slack.com	default: Peer Temp Key: X25519, 253 bits	PQ-only: alert handshake failure
+alert number 40
+hooks.slack.com	default: Peer Temp Key: X25519, 253 bits	PQ-only: alert handshake failure
+alert number 40
+files.slack.com	default: Negotiated TLS1.3 group: X25519MLKEM768	PQ-only: Negotiated TLS1.3 group: X25519MLKEM768
+app.slack.com	default: Peer Temp Key: X25519, 253 bits	PQ-only: alert handshake failure
+alert number 40
+wss-primary.slack.com	default: Peer Temp Key: X25519, 253 bits	PQ-only: Negotiated TLS1.3 group: X25519MLKEM768
+github.com	default: Peer Temp Key: X25519, 253 bits	PQ-only: alert handshake failure
+alert number 40
+api.github.com	default: Peer Temp Key: X25519, 253 bits	PQ-only: alert handshake failure
+alert number 40
+codeload.github.com	default: Peer Temp Key: X25519, 253 bits	PQ-only: alert handshake failure
+alert number 40
+objects.githubusercontent.com	default: Negotiated TLS1.3 group: X25519MLKEM768	PQ-only: Negotiated TLS1.3 group: X25519MLKEM768
+gitlab.com	default: Negotiated TLS1.3 group: X25519MLKEM768	PQ-only: Negotiated TLS1.3 group: X25519MLKEM768
+discord.com	default: Negotiated TLS1.3 group: X25519MLKEM768	PQ-only: Negotiated TLS1.3 group: X25519MLKEM768
+teams.microsoft.com	default: Peer Temp Key: ECDH, secp521r1, 521 bits	PQ-only: Negotiated TLS1.3 group: <NULL>

@@ -1,0 +1,3 @@
+api.x.com PQ-only: Negotiated TLS1.3 group: X25519MLKEM768
+api.notion.com PQ-only: Negotiated TLS1.3 group: X25519MLKEM768
+api.linear.app PQ-only: Negotiated TLS1.3 group: X25519MLKEM768
