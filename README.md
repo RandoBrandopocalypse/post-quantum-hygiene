@@ -16,6 +16,10 @@ We did not discover this; several independent scanners listed github.com and sla
 
 Full fact check with labels: [FACTS.md](FACTS.md). Every source: [SOURCES.md](SOURCES.md).
 
+## Why now
+
+On December 2, 2026, the Office of the National Cyber Director, NSA, and CISA issued a joint statement: recent advances in frontier models have implications for cryptography, but their current assessment is that those advances "do not present an immediate and widespread threat" to cryptography now in use, even as government and industry should "expeditiously upgrade" digital infrastructure and further accelerate the post-quantum cryptography transition begun under Executive Order 14412. The same day, NSA advised National Security Systems owners, operators, and vendors to accelerate that transition and to "implement mitigations now," and a group of major technology companies published a short statement supporting U.S. government guidance to move to the NIST Post-Quantum Cryptography standards "as soon as possible." Those standards are already published: FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), and FIPS 205 (SLH-DSA) as of August 13, 2024, with NIST's final transition report (IR 8547) in October 2026. None of this changes the pack's measured facts or its advice: keep long-lived secrets off classical-only connections such as Slack and GitHub HTTPS, and use SSH for git. Turning on post-quantum key exchange where it is available adds a small cost to the connection handshake; we did not measure that cost ourselves (see the Chrome and Cloudflare figures above).
+
 ## Skills
 
 | Skill | Use it when |
