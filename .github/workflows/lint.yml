@@ -1,0 +1,26 @@
+name: lint
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Skill structure and links (offline)
+        run: python3 tests/lint.py
+      - name: pq-check.sh behavior with a stub openssl (offline)
+        run: bash tests/test-pq-check.sh
+      - name: shellcheck every shell script
+        run: find . -name '*.sh' -not -path './.git/*' -exec shellcheck {} +
+      - name: Probe script parses
+        run: node --check evidence/probe.js
