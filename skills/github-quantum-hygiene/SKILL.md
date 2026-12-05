@@ -44,7 +44,7 @@ STEPS
 4. Switch the remote:
 
    ```bash
-   git remote set-url origin ssh://git@$(printf %s github.com)/OWNER/REPO.git
+   git remote set-url origin ssh://git@github.com/OWNER/REPO.git
    git remote -v
    ```
 
