@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # pq-check.sh: does each host use post-quantum (hybrid ML-KEM) key exchange?
 # Usage: ./pq-check.sh slack.com github.com [more hosts]   (TRIES=5 ./pq-check.sh ... to repeat)
-# Needs OpenSSL 3.5+. Sends no data, no login. Read-only.
+# Needs OpenSSL 3.5+. Sends no payload, no login (the handshake still names the host you test). Read-only.
 set -u
 # macOS has no `timeout` by default; run without it there
 if command -v timeout >/dev/null 2>&1; then TO="timeout 10"; else TO=""; fi
 TRIES="${TRIES:-3}"
+case "$TRIES" in
+  ''|*[!0-9]*|0) echo "STOP: TRIES must be a positive whole number, got: $TRIES"; exit 1 ;;
+esac
 if ! openssl list -tls-groups 2>/dev/null | grep -qi X25519MLKEM768; then
   echo "STOP: this OpenSSL ($(openssl version)) cannot offer X25519MLKEM768. Upgrade to 3.5+ first."; exit 2
 fi

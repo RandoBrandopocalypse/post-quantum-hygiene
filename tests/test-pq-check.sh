@@ -14,6 +14,7 @@ case "${1}" in
     case "${STUB_MODE:-}" in
       hybrid) echo "Negotiated TLS1.3 group: X25519MLKEM768" ;;
       classical) [ "$pq_only" = 1 ] && echo "handshake failure" || echo "Peer Temp Key: X25519, 253 bits" ;;
+      mixed) [ "$pq_only" = 1 ] && echo "Negotiated TLS1.3 group: X25519MLKEM768" || echo "Peer Temp Key: X25519, 253 bits" ;;
       noanswer) : ;;
     esac
     exit 0 ;;
@@ -36,5 +37,8 @@ check "classical host is CLASSICAL ONLY" "CLASSICAL ONLY" 0 classical example.te
 check "silent host is NO ANSWER" "NO ANSWER" 0 noanswer example.test
 check "old OpenSSL stops with exit 2" "STOP: this OpenSSL" 2 old example.test
 check "no host prints usage, exit 1" "usage:" 1 hybrid
+check "split result is MIXED" "MIXED" 0 mixed example.test
+out=$(PATH="$STUB_DIR:$PATH" STUB_MODE=hybrid TRIES=abc bash "$SCRIPT" example.test 2>&1); rc=$?
+if [ "$rc" = 1 ] && printf '%s' "$out" | grep -q "TRIES must be"; then echo "PASS non-numeric TRIES is rejected"; pass=$((pass+1)); else echo "FAIL non-numeric TRIES (exit $rc)"; fail=$((fail+1)); fi
 echo "pq-check offline tests: $pass passed, $fail failed"
 [ "$fail" = 0 ]

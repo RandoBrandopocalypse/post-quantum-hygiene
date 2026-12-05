@@ -11,7 +11,7 @@ Free skills (and a bot template draft) that help anyone check which of their app
 ## The facts in 5 lines (tested Dec 2, 2026)
 
 1. Slack's main servers (slack.com, app.slack.com, api.slack.com, hooks.slack.com) and GitHub's website and API use classical key exchange only (X25519). Post-quantum HTTPS on GitHub is not announced yet, and I did not find one for Slack as of Dec 2, 2026.
-2. Credit to GitHub: its SSH already offers post-quantum hybrid key exchange (mlkem768x25519-sha256). Google, Cloudflare, Vercel, Discord, GitLab.com, X, Notion and Linear already use the hybrid on the HTTPS hosts I tested. The Microsoft Teams hosts I tested showed classical key exchange from my test location on Dec 2, 2026.
+2. Credit to GitHub: its SSH already offers post-quantum hybrid key exchange (mlkem768x25519-sha256), per GitHub's changelog; I could not measure it. Google, Cloudflare, Vercel, Discord, GitLab.com, X, Notion and Linear already use the hybrid on the HTTPS hosts I tested. The Microsoft Teams hosts I tested showed classical key exchange from my test location on Dec 2, 2026.
 3. I know of no public breach tied to this. The concern is traffic recorded today and opened years from now.
 4. The risk is "harvest now, decrypt later": traffic recorded now could be opened by a future quantum computer, which does not exist yet.
 5. So: keep anything that must stay secret for years out of classical-only apps, rotate what is already there, and use SSH for git.
@@ -44,7 +44,7 @@ Each skill is a plain `SKILL.md` that any AI assistant (or a person) can follow.
 ./skills/quantum-safe-check/scripts/pq-check.sh slack.com github.com gitlab.com
 ```
 
-Needs OpenSSL 3.5 or newer (`openssl version`). Older tools, including many curl builds and the curl built into macOS, cannot offer the new key exchange and will show "classical" for every site, which proves nothing. No login, no data sent.
+Needs OpenSSL 3.5 or newer (`openssl version`). Older tools, including many curl builds and the curl built into macOS, cannot offer the new key exchange and will show "classical" for every site, which proves nothing. No login and no message is sent; the connection handshake still reveals the hostname you test.
 
 ## Bot template (draft)
 
