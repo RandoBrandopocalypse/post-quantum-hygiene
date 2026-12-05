@@ -1,24 +1,30 @@
-# Quantum hygiene: keep long-lived secrets safe until Slack and GitHub's HTTPS add post-quantum key exchange
+# post-quantum-hygiene
+
+[![lint](https://github.com/RandoBrandopocalypse/post-quantum-hygiene/actions/workflows/lint.yml/badge.svg)](https://github.com/RandoBrandopocalypse/post-quantum-hygiene/actions/workflows/lint.yml)
+
+**Status:** v1.1 (Dec 5, 2026), the first tagged release. The facts were tested Dec 2, 2026, and the live checks are run by hand.
+
+I'm a non-coder architect directing AI builders, and I built this pack that way: every claim is tested or labeled, and anything I did not measure says so.
 
 Free skills (and a bot template draft) that help anyone check which of their apps use post-quantum key exchange, and keep secrets out of the ones that do not yet. "Quantum hygiene" is the pack's name, not a promise: nothing here makes anything "quantum-safe".
 
 ## The facts in 5 lines (tested Dec 2, 2026)
 
-1. Slack's main servers (slack.com, app.slack.com, api.slack.com, hooks.slack.com) and GitHub's website and API use classical key exchange only (X25519). Post-quantum HTTPS on GitHub is not announced yet, and we found no Slack announcement.
-2. Credit to GitHub: its SSH already offers post-quantum hybrid key exchange (mlkem768x25519-sha256). Google, Cloudflare, Vercel, Discord, GitLab.com, X, Notion and Linear already use the hybrid on the HTTPS hosts we tested. The Microsoft Teams hosts we tested are classical too.
-3. There is no breach. Nothing is readable today. Today's lock is strong.
+1. Slack's main servers (slack.com, app.slack.com, api.slack.com, hooks.slack.com) and GitHub's website and API use classical key exchange only (X25519). Post-quantum HTTPS on GitHub is not announced yet, and I did not find one for Slack as of Dec 2, 2026.
+2. Credit to GitHub: its SSH already offers post-quantum hybrid key exchange (mlkem768x25519-sha256). Google, Cloudflare, Vercel, Discord, GitLab.com, X, Notion and Linear already use the hybrid on the HTTPS hosts I tested. The Microsoft Teams hosts I tested showed classical key exchange from my test location on Dec 2, 2026.
+3. I know of no public breach tied to this. The concern is traffic recorded today and opened years from now.
 4. The risk is "harvest now, decrypt later": traffic recorded now could be opened by a future quantum computer, which does not exist yet.
 5. So: keep anything that must stay secret for years out of classical-only apps, rotate what is already there, and use SSH for git.
 
-Is the new key exchange slower? Chrome measured a 4% median increase in handshake time on desktop (May 23, 2024). It said that was not noticeable in everyday desktop metrics, and was more noticeable on slower mobile links. Cloudflare cites the same 4% figure (Oct 28, 2025). The extra cost is a little more data in the handshake, not slower math. We did not measure this ourselves. Details in FACTS.md.
+Is the new key exchange slower? Chrome measured a 4% median increase in handshake time on desktop (May 23, 2024). It said that was not noticeable in everyday desktop metrics, and was more noticeable on slower mobile links. Cloudflare cites the same 4% figure (Oct 28, 2025). The extra cost is a little more data in the handshake, not slower math. I did not measure this myself. Details in FACTS.md.
 
-We did not discover this; several independent scanners listed github.com and slack.com as classical before us (see SOURCES.md). This pack is the user-side guide: what to keep off those connections, and how to check for yourself.
+I did not discover this; several independent scanners listed github.com and slack.com as classical before me (see SOURCES.md). This pack is the user-side guide: what to keep off those connections, and how to check for yourself.
 
 Full fact check with labels: [FACTS.md](FACTS.md). Every source: [SOURCES.md](SOURCES.md).
 
 ## Why now
 
-On December 2, 2026, the Office of the National Cyber Director, NSA, and CISA issued a joint statement: recent advances in frontier models have implications for cryptography, but their current assessment is that those advances "do not present an immediate and widespread threat" to cryptography now in use, even as government and industry should "expeditiously upgrade" digital infrastructure and further accelerate the post-quantum cryptography transition that Executive Order 14412 already aimed to accelerate. The same day, NSA advised National Security Systems owners, operators, and vendors to accelerate that transition and to "implement mitigations now," and a group of major technology companies published a short statement supporting U.S. government guidance to move to the NIST Post-Quantum Cryptography standards "as soon as possible." Those standards are already published: FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), and FIPS 205 (SLH-DSA) as of August 13, 2024, with NIST's final transition report (IR 8547) in October 2026. None of this changes the pack's measured facts or its advice: keep long-lived secrets off classical-only connections such as Slack and GitHub HTTPS, and use SSH for git. Turning on post-quantum key exchange where it is available adds a small cost to the connection handshake; we did not measure that cost ourselves (see the Chrome and Cloudflare figures above).
+On December 2, 2026, the Office of the National Cyber Director, NSA, and CISA issued a joint statement: recent advances in frontier models have implications for cryptography, but their current assessment is that those advances "do not present an immediate and widespread threat" to cryptography now in use, even as government and industry should "expeditiously upgrade" digital infrastructure and further accelerate the post-quantum cryptography transition that Executive Order 14412 already aimed to accelerate. The same day, NSA advised National Security Systems owners, operators, and vendors to accelerate that transition and to "implement mitigations now," and a group of major technology companies published a short statement supporting U.S. government guidance to move to the NIST Post-Quantum Cryptography standards "as soon as possible." Those standards are already published: FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), and FIPS 205 (SLH-DSA) as of August 13, 2024, with NIST's final transition report (IR 8547) in October 2026. None of this changes the pack's measured facts or its advice: keep long-lived secrets off classical-only connections such as Slack and GitHub HTTPS, and use SSH for git. Turning on post-quantum key exchange where it is available adds a small cost to the connection handshake; I did not measure that cost myself (see the Chrome and Cloudflare figures above).
 
 ## Skills
 
@@ -47,6 +53,8 @@ Needs OpenSSL 3.5 or newer (`openssl version`). Older tools, including many curl
 ## Tests
 
 `tests/run-tests.sh` runs every command in the skills, using throwaway keys and repos. Some tests check today's facts (for example "slack.com is classical"). If one of those fails later, the provider probably upgraded. Re-test and update the facts.
+
+Two checks run in CI without any network: `tests/lint.py` (skill structure and links) and `tests/test-pq-check.sh` (`pq-check.sh` against a stubbed `openssl`). The live suite is not in CI, because it makes real connections and its results change when a provider upgrades.
 
 ## Limits
 

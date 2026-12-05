@@ -11,7 +11,7 @@ Labels:
 - [LIVE] measured by us tonight, raw output in evidence/.
 - [OFFICIAL] the company's own page, fetched tonight.
 - [3RD] an independent scanner or report, not the company.
-- [UNVERIFIED] we could not confirm it. Do not say it as fact.
+- [UNVERIFIED] I could not confirm it. Do not say it as fact.
 
 Vantage-point caveat [LIVE]: probes were run from one network location. The certificates returned belonged to the real public services (Sectigo for github.com, Let's Encrypt for slack.com), so the TLS handshake was with the real service. A different region or edge server can answer differently.
 
@@ -20,11 +20,11 @@ Vantage-point caveat [LIVE]: probes were run from one network location. The cert
 ## 1. Headline (what is true)
 
 1. Slack's main web and API addresses (slack.com, app.slack.com, api.slack.com, hooks.slack.com) use classical key exchange only (X25519). Each refused a post-quantum-only handshake in 10 of 10 tries. edgeapi.slack.com also chose X25519 (1 try). [LIVE]
-2. GitHub over HTTPS (github.com, api.github.com, codeload.github.com) uses classical X25519 only; each refused a post-quantum-only handshake 10 of 10 times. uploads.github.com and ghcr.io also chose X25519 (1 try each). [LIVE] Post-quantum HTTPS on GitHub is not announced yet (we found no announcement). [OFFICIAL: GitHub's PQ posts cover SSH only and say it "doesn't impact HTTPS access at all"]
+2. GitHub over HTTPS (github.com, api.github.com, codeload.github.com) uses classical X25519 only; each refused a post-quantum-only handshake 10 of 10 times. uploads.github.com and ghcr.io also chose X25519 (1 try each). [LIVE] Post-quantum HTTPS on GitHub is not announced yet (I found no announcement). [OFFICIAL: GitHub's PQ posts cover SSH only and say it "doesn't impact HTTPS access at all"]
 3. Credit where due: GitHub over SSH already supports post-quantum hybrid key exchange (mlkem768x25519-sha256 since Oct 14, 2026; sntrup761x25519-sha512 since Sep 17, 2025) on github.com, except GitHub Enterprise Cloud's U.S. data-residency region. [OFFICIAL: GitHub Changelog, Sep 22, 2026, https://github.blog/changelog/2026-09-22-security-improvements-for-ssh/ ; earlier SNTRUP announcement Sep 15, 2025, https://github.blog/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/] An independent write-up recorded a credential-free observation of github.com:22 on Oct 15, 2026: the server advertised and selected mlkem768x25519-sha256; host authentication was deliberately not completed. [3RD: https://www.postquantumfield.com/blog/pqc-vendor-support-matrix/] Outbound SSH from the probe network did not reach GitHub (ports 22 and 443), so a local probe cannot confirm the SSH key exchange. That is a limit of this vantage, not a lack of evidence. A try of the ssh-audit.com web scanner from the same network timed out with no result.
 4. Some Slack and GitHub side-hosts already use the new hybrid: files.slack.com (10/10), objects.githubusercontent.com (10/10), raw.githubusercontent.com. [LIVE] wss-primary.slack.com (Slack's real-time connection) picked the hybrid 2 of 10 times by default, so some of its servers support it, but most did not. [LIVE] An independent scorecard measured it as classical. [3RD]
-5. Slack and GitHub are not alone. Microsoft Teams hosts are also classical (teams.microsoft.com and teams.cloud.microsoft chose secp521r1; teams.microsoft.com refused a post-quantum-only offer tonight) [LIVE]. Discord, GitLab.com, X (x.com, api.x.com), Notion (www.notion.so, api.notion.com), Linear (linear.app, api.linear.app), Vercel, Cloudflare and Google already use the hybrid on the hosts we tested [LIVE]. Independent scorecards disagree with each other about other vendors by host and date, so we only name hosts we tested ourselves.
-6. This is not a first discovery. Several independent scanners and blogs already list github.com and slack.com as classical (four are linked in SOURCES.md; our wider search counted at least 8). What this pack adds: a free, checkable guide for people who use Slack and GitHub.
+5. Slack and GitHub are not alone. Microsoft Teams hosts are also classical (teams.microsoft.com and teams.cloud.microsoft chose secp521r1; teams.microsoft.com refused a post-quantum-only offer tonight) [LIVE]. Discord, GitLab.com, X (x.com, api.x.com), Notion (www.notion.so, api.notion.com), Linear (linear.app, api.linear.app), Vercel, Cloudflare and Google already use the hybrid on the hosts I tested [LIVE]. Independent scorecards disagree with each other about other vendors by host and date, so I only name hosts I tested myself.
+6. This is not a first discovery. Several independent scanners and blogs already list github.com and slack.com as classical (four are linked in SOURCES.md; my wider search counted at least 8). What this pack adds: a free, checkable guide for people who use Slack and GitHub.
 
 ## 2. What is NOT true (say this every time)
 
@@ -36,12 +36,12 @@ Vantage-point caveat [LIVE]: probes were run from one network location. The cert
 - This is about the connection's key exchange. Slack and GitHub still encrypt the traffic and encrypt stored data. Slack says it uses TLS 1.2+ and AES-256 in transit and FIPS 140-2 encryption at rest. [OFFICIAL: slack.com security page]
 - Certificates and signatures (proving who you are talking to) are classical everywhere, including on services that use the hybrid. That is a separate, later problem with no "record now" attack. [OFFICIAL: openssh.com/pq.html FAQ; 3RD: pqprobe found no post-quantum certificate on any host]
 - "Not post-quantum" is common: one weekly tracker found 60.7% of the top-10,000 sites it could measure (4,465 of 7,359) using the hybrid in 2026-W49 (week from Nov 30), so roughly 4 in 10 do not. [3RD: Quantum Aether tracker, re-read live 11:23 PM CT Dec 2] https://ather-quantum.com/adoption
-- Is post-quantum key exchange slower? The math itself is typically as fast as, or faster than, today's X25519. The extra data is small but real. Chrome measured a 4% median increase in TLS handshake time on desktop when it rolled out the hybrid, because the first handshake message grew enough to split across two packets. Chrome said that was not noticeable in Core Web Vitals on desktop, and was more noticeable on slower mobile links. [OFFICIAL: Chromium Blog, May 23, 2024, https://blog.chromium.org/2024/05/advancing-our-amazing-bet-on-asymmetric.html , measured on the Kyber-draft hybrid, which is the same size class as today's X25519MLKEM768] Cloudflare cites the same 4% figure and the extra about 1.2 kB client-to-server and 1.1 kB server-to-client. [OFFICIAL: Cloudflare Blog, Oct 28, 2025, https://blog.cloudflare.com/pq-2025/] We did not measure this ourselves.
+- Is post-quantum key exchange slower? The math itself is typically as fast as, or faster than, today's X25519. The extra data is small but real. Chrome measured a 4% median increase in TLS handshake time on desktop when it rolled out the hybrid, because the first handshake message grew enough to split across two packets. Chrome said that was not noticeable in Core Web Vitals on desktop, and was more noticeable on slower mobile links. [OFFICIAL: Chromium Blog, May 23, 2024, https://blog.chromium.org/2024/05/advancing-my-amazing-bet-on-asymmetric.html , measured on the Kyber-draft hybrid, which is the same size class as today's X25519MLKEM768] Cloudflare cites the same 4% figure and the extra about 1.2 kB client-to-server and 1.1 kB server-to-client. [OFFICIAL: Cloudflare Blog, Oct 28, 2025, https://blog.cloudflare.com/pq-2025/] I did not measure this myself.
 
 ## 3. Live probe results [LIVE]
 
 Default offer = what a normal up-to-date client gets (offers hybrid + classical; server picks).
-PQ-only = we offered ONLY X25519MLKEM768; success means the server can do it.
+PQ-only = I offered ONLY X25519MLKEM768; success means the server can do it.
 
 | Host | Default offer, server chose | Hybrid chosen (10 tries) | PQ-only accepted (10 tries) |
 |---|---|---|---|
@@ -75,11 +75,11 @@ SSH method: GitHub SSH was not confirmed from the probe network. `ssh -T -l git 
 
 ## 4. Official statements found
 
-- GitHub SSH, ML-KEM: "We're additionally supporting the post-quantum key exchange method mlkem768x25519-sha256 for SSH sessions on github.com and GitHub Enterprise Cloud with Data Residency, except for the U.S. region." Enabled Oct 14, 2026. "If your Git remotes start with https://, nothing here will affect you." [OFFICIAL] https://github.blog/changelog/2026-09-22-security-improvements-for-ssh/
+- GitHub SSH, ML-KEM: "I're additionally supporting the post-quantum key exchange method mlkem768x25519-sha256 for SSH sessions on github.com and GitHub Enterprise Cloud with Data Residency, except for the U.S. region." Enabled Oct 14, 2026. "If your Git remotes start with https://, nothing here will affect you." [OFFICIAL] https://github.blog/changelog/2026-09-22-security-improvements-for-ssh/
 - GitHub SSH, earlier: sntrup761x25519-sha512 from Sep 17, 2025; "This only affects SSH access and doesn't impact HTTPS access at all." U.S. region excluded because "Only FIPS-approved cryptography may be used within the US region." [OFFICIAL] https://github.blog/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/
 - GitHub HTTPS: no post-quantum announcement found. Its 2026 HTTPS change was removing SHA-1 (fully disabled Sep 15, 2026). [OFFICIAL] https://github.blog/changelog/2026-04-20-sunsetting-sha-1-in-https-on-github/ ; a roadmap tracker lists GitHub HTTPS as "not yet announced" [3RD] https://pqcconsultancy.com/vendor-pqc-timeline.html
 - Slack: no post-quantum roadmap or statement found. Slack's security page: TLS 1.2 or higher, AES-256, SHA-2 signatures in transit; FIPS 140-2 at rest; optional Enterprise Key Management. [OFFICIAL] https://slack.com/resources/why-use-slack/security-at-Slack . Independent scorecards list Slack as "No announcements" (Q1 2026) and classical on api/app/slack.com/wss-primary with "no PQ group on request" (Q3 2026, published Nov 5, 2026). [3RD] https://pqprobe.com/static/pqprobe-vendor-assessment-2026-q3.pdf
-- Salesforce (Slack's parent): published a "Salesforce Post-Quantum Cryptography" document dated 2026-03-18 that addresses harvest-now-decrypt-later. The file is behind a login; we did not read it, and we do not know whether it covers Slack. [OFFICIAL: listing only] https://compliance.salesforce.com/en/documents/a00Kd00000z7HMjIAM
+- Salesforce (Slack's parent): published a "Salesforce Post-Quantum Cryptography" document dated 2026-03-18 that addresses harvest-now-decrypt-later. The file is behind a login; I did not read it, and I do not know whether it covers Slack. [OFFICIAL: listing only] https://compliance.salesforce.com/en/documents/a00Kd00000z7HMjIAM
 - Microsoft: Quantum Safe Program goal "to transition products and services to PQC by 2029" (June 30, 2026). [OFFICIAL] https://www.microsoft.com/en-us/security/blog/2026/06/30/microsoft-advances-quantum-safe-security-as-the-risk-timeline-shifts/ . Teams documents "TLS 1.2 or later with AES-256". [OFFICIAL] https://learn.microsoft.com/en-us/microsoftteams/teams-encryption
 - GitLab: GitLab.com HTTPS uses the hybrid [LIVE]. GitLab's support docs describe ML-KEM SSH on current versions (self-managed needs OpenSSH 9.9+ or GitLab 18.2.4+ with gitlab-sshd). [OFFICIAL] https://support.gitlab.com/hc/en-us/articles/23586531345820
 - Discord: hybrid on discord.com and the gateway [LIVE]. No Discord statement looked up. [UNVERIFIED: any Discord announcement]
@@ -96,8 +96,8 @@ SSH method: GitHub SSH was not confirmed from the probe network. `ssh -T -l git 
 ## 6. Claims to AVOID (they would not survive a fact check)
 
 - "Slack/GitHub are insecure" or "were hacked". False. Say "classical key exchange today; upgrade not announced".
-- "We discovered this" or "first to find". Others listed it before us.
-- "Salesforce / Microsoft 365 is classical" as a blanket claim. Scorecards disagree by host and date; say "Teams hosts we tested".
+- "I discovered this" or "first to find". Others listed it before us.
+- "Salesforce / Microsoft 365 is classical" as a blanket claim. Scorecards disagree by host and date; say "Teams hosts I tested".
 - "Quantum-safe" as a claim about any service or about the pack's effect. Use "post-quantum key exchange".
 - "Post-quantum is too slow to use" or "it has no cost at all". Chrome measured a 4% median handshake-time increase on desktop; that is small, not zero, and not a reason to skip it.
 - "Slack has zero post-quantum anywhere." False: files.slack.com uses it, wss-primary sometimes does.
