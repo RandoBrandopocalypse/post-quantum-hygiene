@@ -60,7 +60,7 @@ Checked Dec 2-3, 2026. Labels: [LIVE] our own test (raw output in evidence/), [O
 - [OFFICIAL] Cloudflare test page for your browser: https://pq.cloudflareresearch.com/
 - [OFFICIAL] Slack Enterprise Key Management help page (keys for stored messages/files; Enterprise Grid and Enterprise+ add-on): https://slack.com/help/articles/360019110974-Slack-Enterprise-Key-Management
 
-## Why now (official guidance, accessed December 3, 2026)
+## Why now (official and industry sources, accessed December 3, 2026)
 
 Checked from this network on December 3, 2026. Only pages and documents we opened are listed. A Cloudflare short link, https://cfl.re/49fhK3H, redirected to the CISA page of the U.S. government joint statement (final URL below), not to a Cloudflare blog post.
 
