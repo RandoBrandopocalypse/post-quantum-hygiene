@@ -8,9 +8,9 @@ description: >-
 ---
 # Slack quantum hygiene
 
-JOB: Slack's main servers still use classical key exchange (as of Dec 2026). That is strong today. The only risk is someone recording traffic now and decrypting it with a future quantum computer. So: keep anything that must stay secret for years out of Slack, and make anything short-lived expire.
+JOB: Slack's main servers are only partly upgraded: as of Dec 12, 2026 they picked post-quantum key exchange in 2 to 4 of 10 tries, so any one connection may still be classical. That is strong today. The only risk is someone recording traffic now and decrypting it with a future quantum computer. So: keep anything that must stay secret for years out of Slack, and make anything short-lived expire.
 
-FIRST: re-check with the quantum-safe-check skill (`slack.com`, `app.slack.com`, `wss-primary.slack.com`, `hooks.slack.com`). If they now say X25519MLKEM768, tell the user the good news and relax rule 1 to normal security habits.
+FIRST: re-check with the quantum-safe-check skill (`slack.com`, `app.slack.com`, `wss-primary.slack.com`, `hooks.slack.com`). If every try now says X25519MLKEM768 (pq-check verdict POST-QUANTUM KX, not MIXED), tell the user the good news and relax rule 1 to normal security habits. MIXED means not yet.
 
 RULE 1: NEVER IN SLACK (until it upgrades)
 

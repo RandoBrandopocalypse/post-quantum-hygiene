@@ -17,7 +17,24 @@ Vantage-point caveat [LIVE]: probes were run from one network location. The cert
 
 ---------------------------------------------------------------------
 
-## 1. Headline (what is true)
+## 0. Update, Dec 12, 2026: Slack is rolling out the hybrid [LIVE]
+
+Re-checked at 3:01 AM CST on Sat Dec 12, 2026, same kind of box, 10 tries per host. Raw output: evidence/slack-recheck-2026-12-12.txt.
+
+| Host | Hybrid chosen by default (10 tries) | PQ-only accepted (10 tries) | Verdict |
+|---|---|---|---|
+| slack.com | 3/10 | 2/10 | MIXED |
+| app.slack.com | 3/10 | 6/10 | MIXED |
+| api.slack.com | 2/10 | 0/10 | MIXED |
+| hooks.slack.com | 3/10 | 5/10 | MIXED |
+| edgeapi.slack.com | 4/10 | 4/10 | MIXED |
+| wss-primary.slack.com | 10/10 | 10/10 | POST-QUANTUM KX |
+| files.slack.com | 10/10 | 10/10 | POST-QUANTUM KX |
+| github.com, api.github.com | 0/10 | 0/10 | CLASSICAL ONLY (unchanged) |
+
+openssl and curl agree: slack.com chose X25519MLKEM768 in 3 of 10 openssl handshakes and 3 of 6 curl handshakes. What this means: some of Slack's servers now support post-quantum key exchange and some do not, so any one connection may or may not get it. I found no Slack announcement about this. Until every try is hybrid, the advice in slack-quantum-hygiene still applies. The Dec 2 results below are kept as the historical record.
+
+## 1. Headline (what was true on Dec 2-3, 2026)
 
 1. Slack's main web and API addresses (slack.com, app.slack.com, api.slack.com, hooks.slack.com) use classical key exchange only (X25519). Each refused a post-quantum-only handshake in 10 of 10 tries. edgeapi.slack.com also chose X25519 (1 try). [LIVE]
 2. GitHub over HTTPS (github.com, api.github.com, codeload.github.com) uses classical X25519 only; each refused a post-quantum-only handshake 10 of 10 times. uploads.github.com and ghcr.io also chose X25519 (1 try each). [LIVE] Post-quantum HTTPS on GitHub is not announced yet (I found no announcement). [OFFICIAL: GitHub's PQ posts cover SSH only and say it "doesn't impact HTTPS access at all"]
@@ -45,7 +62,7 @@ PQ-only = I offered ONLY X25519MLKEM768; success means the server can do it.
 
 | Host | Default offer, server chose | Hybrid chosen (10 tries) | PQ-only accepted (10 tries) |
 |---|---|---|---|
-| slack.com | X25519 | 0/10 | 0/10 |
+| slack.com (Dec 2; see section 0 for Dec 12) | X25519 | 0/10 | 0/10 |
 | app.slack.com | X25519 | 0/10 | 0/10 |
 | api.slack.com | X25519 | 0/10 | 0/10 |
 | edgeapi.slack.com | X25519 | (1 Node try) | not run |
@@ -100,7 +117,7 @@ SSH method: GitHub SSH was not confirmed from the probe network. `ssh -T -l git 
 - "Salesforce / Microsoft 365 is classical" as a blanket claim. Scorecards disagree by host and date; say "Teams hosts I tested".
 - "Quantum-safe" as a claim about any service or about the pack's effect. Use "post-quantum key exchange".
 - "Post-quantum is too slow to use" or "it has no cost at all". Chrome measured a 4% median handshake-time increase on desktop; that is small, not zero, and not a reason to skip it.
-- "Slack has zero post-quantum anywhere." False: files.slack.com uses it, wss-primary sometimes does.
+- "Slack has zero post-quantum anywhere." False: files.slack.com uses it, and as of Dec 12, 2026 wss-primary always did and the main hosts sometimes did.
 - "Switching to an Ed25519 key protects GitHub traffic from quantum attack." Wrong cause. The protection comes from SSH's key exchange (mlkem768x25519 / sntrup761x25519). Ed25519 is the login key and is classical; that is fine for now because a recorded login cannot be replayed or decrypted for secrets later. Classical keys still need replacing before a quantum computer exists, once post-quantum SSH keys are available.
 - "SSH protects everything on GitHub." No. Only git push/pull/clone over SSH. The website, API, gh CLI, Actions, Codespaces and package downloads still use HTTPS.
 - "Your data at rest in Slack/GitHub is at risk." This finding is only about data in transit.
