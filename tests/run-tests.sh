@@ -28,7 +28,7 @@ o=$(node -e 'const t=require("tls");const h=process.argv[1];const s=t.connect(44
 o=$(node -e 'const t=require("tls");const h=process.argv[1];const s=t.connect(443,h,{servername:h},()=>{console.log(h,s.getEphemeralKeyInfo().name);s.end()})' gitlab.com); echo "$o"
 [ "$o" = "gitlab.com X25519MLKEM768" ] && ok "T7 node gitlab.com -> hybrid (positive control)" || no "T7 ($o)"
 o=$(TRIES=3 $S/quantum-safe-check/scripts/pq-check.sh slack.com github.com files.slack.com vercel.com no-such-host.invalid); echo "$o"
-echo "$o" | grep -qE "^slack.com .*(CLASSICAL ONLY|MIXED|POST-QUANTUM KX)" && echo "$o" | grep -q "^github.com .*CLASSICAL ONLY" && echo "$o" | grep -q "^vercel.com .*POST-QUANTUM KX" && echo "$o" | grep -q "^files.slack.com .*POST-QUANTUM KX" && echo "$o" | grep -q "no-such-host.invalid .*NO ANSWER" && ok "T8 pq-check.sh verdicts (github classical, slack answered, post-quantum, no-answer)" || no "T8"
+echo "$o" | grep -qE "^slack.com .*(MIXED|POST-QUANTUM KX)" && echo "$o" | grep -q "^github.com .*CLASSICAL ONLY" && echo "$o" | grep -q "^vercel.com .*POST-QUANTUM KX" && echo "$o" | grep -q "^files.slack.com .*POST-QUANTUM KX" && echo "$o" | grep -q "no-such-host.invalid .*NO ANSWER" && ok "T8 pq-check.sh verdicts (github classical, slack mixed or post-quantum, post-quantum, no-answer)" || no "T8"
 o=$(TRIES=2 $S/quantum-safe-check/scripts/pq-check.sh api.x.com api.notion.com api.linear.app); echo "$o"
 [ "$(echo "$o" | grep -c "POST-QUANTUM KX")" = 3 ] && ok "T8b api.x.com, api.notion.com, api.linear.app use post-quantum key exchange" || no "T8b"
 run 'ssh -Q kex | grep -E "mlkem768x25519|sntrup761x25519"'
