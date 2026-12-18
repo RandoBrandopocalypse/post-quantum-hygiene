@@ -26,8 +26,9 @@ FULL CHECKUP (in order, about 30 minutes)
 
 FACTS AS OF DEC 2, 2026 (re-test before repeating them)
 
-- Classical only: slack.com, app.slack.com, api.slack.com, hooks.slack.com; github.com, api.github.com (HTTPS); teams.microsoft.com.
-- Hybrid post-quantum key exchange: GitHub SSH (GitHub's official changelog, Sep 22, 2026, enabled Oct 14, 2026; credit to GitHub), files.slack.com, objects.githubusercontent.com, gitlab.com, discord.com, x.com, api.x.com, www.notion.so, api.notion.com, linear.app, api.linear.app, www.google.com, cloudflare.com, vercel.com.
+- Classical only: github.com, api.github.com (HTTPS); teams.microsoft.com.
+- Mixed (some tries hybrid, some classical, as of Dec 12, 2026): slack.com, app.slack.com, api.slack.com, hooks.slack.com, edgeapi.slack.com. Treat as classical for secrets until every try is hybrid.
+- Hybrid post-quantum key exchange: GitHub SSH (GitHub's official changelog, Sep 22, 2026, enabled Oct 14, 2026; credit to GitHub), files.slack.com, wss-primary.slack.com (Dec 12, 2026), objects.githubusercontent.com, gitlab.com, discord.com, x.com, api.x.com, www.notion.so, api.notion.com, linear.app, api.linear.app, www.google.com, cloudflare.com, vercel.com.
 - GitHub HTTPS post-quantum: not announced yet. Slack: no announcement found.
 - Sources: SOURCES.md in this pack.
 

@@ -10,7 +10,7 @@ Free skills (and a bot template draft) that help anyone check which of their app
 
 ## The facts in 5 lines (tested Dec 2, 2026)
 
-1. Slack's main servers (slack.com, app.slack.com, api.slack.com, hooks.slack.com) and GitHub's website and API use classical key exchange only (X25519). Post-quantum HTTPS on GitHub is not announced yet, and I did not find one for Slack as of Dec 2, 2026.
+1. GitHub's website and API use classical key exchange only (X25519). Post-quantum HTTPS on GitHub is not announced yet. On Dec 2, 2026, Slack's main servers (slack.com, app.slack.com, api.slack.com, hooks.slack.com) were classical only too. **Update, Dec 12, 2026:** Slack is now partway there. From my test location those servers picked the post-quantum hybrid in 2 to 4 of 10 tries, and wss-primary.slack.com (real-time) picked it 10 of 10. Treat Slack as mixed, not upgraded, until every try comes back hybrid (evidence/slack-recheck-2026-12-12.txt).
 2. Credit to GitHub: its SSH already offers post-quantum hybrid key exchange (mlkem768x25519-sha256), per GitHub's changelog; I could not measure it. Google, Cloudflare, Vercel, Discord, GitLab.com, X, Notion and Linear already use the hybrid on the HTTPS hosts I tested. The Microsoft Teams hosts I tested showed classical key exchange from my test location on Dec 2, 2026.
 3. I know of no public breach tied to this. The concern is traffic recorded today and opened years from now.
 4. The risk is "harvest now, decrypt later": traffic recorded now could be opened by a future quantum computer, which does not exist yet.
@@ -52,7 +52,7 @@ Needs OpenSSL 3.5 or newer (`openssl version`). Older tools, including many curl
 
 ## Tests
 
-`tests/run-tests.sh` runs every command in the skills, using throwaway keys and repos. Some tests check today's facts (for example "slack.com is classical"). If one of those fails later, the provider probably upgraded. Re-test and update the facts.
+`tests/run-tests.sh` runs every command in the skills, using throwaway keys and repos. Some tests check today's facts (for example "github.com is classical"). If one of those fails later, the provider probably upgraded. Re-test and update the facts.
 
 Two checks run in CI without any network: `tests/lint.py` (skill structure and links) and `tests/test-pq-check.sh` (`pq-check.sh` against a stubbed `openssl`). The live suite is not in CI, because it makes real connections and its results change when a provider upgrades.
 
