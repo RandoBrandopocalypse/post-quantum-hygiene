@@ -2,6 +2,16 @@
 
 Dates are America/Chicago.
 
+## v1.3 — 2026-12-19 (prepared locally, not released)
+
+What changed: on Dec 19, 2026, at 3:02 AM CST, Slack's main hosts were no longer mixed. From one test location, slack.com, app.slack.com, api.slack.com, hooks.slack.com and edgeapi.slack.com each picked the post-quantum hybrid (X25519MLKEM768) 10 of 10 times by default and accepted a post-quantum-only handshake 10 of 10 times; wss-primary.slack.com and files.slack.com stayed at 10 of 10. A separate openssl check (10 tries per host) and curl (5 tries per host) agreed. README.md (fact 1 and the Why now note), FACTS.md (new section 00, earlier sections kept as history), the router skill, the Slack skill, the harvest-now skill, the bot template description and SOURCES.md now say so. Raw output is in evidence/slack-recheck-2026-12-19.txt.
+
+Why: v1.2 said Slack was mixed (2 to 4 of 10 on Dec 12). The nightly check on Dec 19 found that out of date. GitHub HTTPS is unchanged (0 of 10, classical).
+
+Limits kept in the text: one network location, one night; the Dec 12 check was mixed; no Slack announcement was found. The Slack skill still says to re-check first, and cleanup still applies to secrets posted while Slack was classical or mixed, because recorded past traffic stays recorded. Tests T2 and T8 are unchanged and still accept MIXED or POST-QUANTUM KX for slack.com, so a return to mixed would not fail them.
+
+Checks: tests pass=18 fail=0 skip=1 (T18-T20 local sshd: environment skip, UNMEASURED); lint 0 problems; pq-check offline 7 passed, 0 failed; gitleaks 0; scrub-check hits reviewed false positives only; Gemini advisory review RELEASED, found one leftover Slack line (fixed); other network locations UNMEASURED
+
 ## v1.2 — 2026-12-18 (published)
 
 What changed: Slack has started rolling out post-quantum hybrid key exchange (X25519MLKEM768). In a Dec 12, 2026 re-check, slack.com, app.slack.com, api.slack.com, hooks.slack.com and edgeapi.slack.com picked the hybrid in 2 to 4 of 10 tries each, and wss-primary.slack.com picked it 10 of 10. README.md, FACTS.md (new section 0, Dec 2 results kept as history), the router skill and the Slack skill now say Slack is mixed, not classical only, and the Slack skill says to relax its rules only when every try is hybrid. Raw output is in evidence/slack-recheck-2026-12-12.txt.

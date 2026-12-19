@@ -1,0 +1,38 @@
+Slack re-check, Sat Dec 19, 2026, 03:02 AM CST, one Linux box (same vantage caveat as FACTS.md).
+OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+$ TRIES=10 skills/quantum-safe-check/scripts/pq-check.sh slack.com app.slack.com api.slack.com hooks.slack.com wss-primary.slack.com edgeapi.slack.com files.slack.com github.com api.github.com
+HOST                               DEFAULT                PQ_ONLY    VERDICT
+slack.com                          10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+app.slack.com                      10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+api.slack.com                      10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+hooks.slack.com                    10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+wss-primary.slack.com              10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+edgeapi.slack.com                  10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+files.slack.com                    10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+github.com                         0/10(X25519)           0/10       CLASSICAL ONLY
+api.github.com                     0/10(X25519)           0/10       CLASSICAL ONLY
+
+-- curl default, 5 tries each
+slack.com:       5 X25519MLKEM768 
+app.slack.com:       5 X25519MLKEM768 
+api.slack.com:       5 X25519MLKEM768 
+hooks.slack.com:       5 X25519MLKEM768 
+edgeapi.slack.com:       5 X25519MLKEM768 
+github.com:       5 x25519 
+-- certificate issuers
+slack.com: issuer=C=US, O=Let's Encrypt, CN=YR2
+github.com: issuer=C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA DV E36
+
+-- separate openssl s_client default check, 10 tries each, 03:01-03:02 AM CST
+slack.com hybrid=10 classical=0
+app.slack.com hybrid=10 classical=0
+api.slack.com hybrid=10 classical=0
+hooks.slack.com hybrid=10 classical=0
+edgeapi.slack.com hybrid=10 classical=0
+wss-primary.slack.com hybrid=10 classical=0
+files.slack.com hybrid=10 classical=0
+
+Independent daily tracker (apitracker.io/post-quantum/slack, read Dec 19, 2026): slack.com "Ready",
+accepted X25519MLKEM768 on 2026-12-19; its daily log shows Ready on Dec 12-13 and Dec 15-19, Not ready on Dec 14.
+No Slack announcement found.

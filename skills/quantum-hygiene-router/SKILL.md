@@ -24,11 +24,11 @@ FULL CHECKUP (in order, about 30 minutes)
 4. Rotate any secret found in chat or a repo. Rotation first, cleanup second.
 5. Set a reminder to re-test every 3 months. Providers upgrade without notice.
 
-FACTS AS OF DEC 2, 2026 (re-test before repeating them)
+FACTS AS OF DEC 19, 2026 (re-test before repeating them)
 
 - Classical only: github.com, api.github.com (HTTPS); teams.microsoft.com.
-- Mixed (some tries hybrid, some classical, as of Dec 12, 2026): slack.com, app.slack.com, api.slack.com, hooks.slack.com, edgeapi.slack.com. Treat as classical for secrets until every try is hybrid.
-- Hybrid post-quantum key exchange: GitHub SSH (GitHub's official changelog, Sep 22, 2026, enabled Oct 14, 2026; credit to GitHub), files.slack.com, wss-primary.slack.com (Dec 12, 2026), objects.githubusercontent.com, gitlab.com, discord.com, x.com, api.x.com, www.notion.so, api.notion.com, linear.app, api.linear.app, www.google.com, cloudflare.com, vercel.com.
+- Slack main hosts, history: mixed (some tries hybrid, some classical) on Dec 12, 2026: slack.com, app.slack.com, api.slack.com, hooks.slack.com, edgeapi.slack.com.
+- Hybrid post-quantum key exchange: GitHub SSH (GitHub's official changelog, Sep 22, 2026, enabled Oct 14, 2026; credit to GitHub), slack.com, app.slack.com, api.slack.com, hooks.slack.com, edgeapi.slack.com, files.slack.com, wss-primary.slack.com (each 10 of 10 tries, Dec 19, 2026, one network location), objects.githubusercontent.com, gitlab.com, discord.com, x.com, api.x.com, www.notion.so, api.notion.com, linear.app, api.linear.app, www.google.com, cloudflare.com, vercel.com.
 - GitHub HTTPS post-quantum: not announced yet. Slack: no announcement found.
 - Sources: SOURCES.md in this pack.
 

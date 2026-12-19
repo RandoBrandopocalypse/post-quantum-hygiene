@@ -1,18 +1,18 @@
 ---
 name: slack-quantum-hygiene
 description: >-
-  Keep long-lived secrets out of Slack until its main servers use post-quantum
-  key exchange. Use when someone uses Slack (or Teams, or any chat whose
-  connection is classical), connects bots or webhooks to it, or asks what is
-  safe to post there.
+  Slack hygiene for long-lived secrets. On Dec 19, 2026 Slack's main servers
+  picked post-quantum key exchange 10 of 10 tries from one test location; re-check
+  first. Use when someone uses Slack (or Teams, or any chat whose connection is
+  classical or mixed), connects bots or webhooks to it, or asks what is safe to post there.
 ---
 # Slack quantum hygiene
 
-JOB: Slack's main servers are only partly upgraded: as of Dec 12, 2026 they picked post-quantum key exchange in 2 to 4 of 10 tries, so any one connection may still be classical. That is strong today. The only risk is someone recording traffic now and decrypting it with a future quantum computer. So: keep anything that must stay secret for years out of Slack, and make anything short-lived expire.
+JOB: On Dec 19, 2026, Slack's main servers (slack.com, app.slack.com, api.slack.com, hooks.slack.com, edgeapi.slack.com) picked post-quantum key exchange 10 of 10 tries from one test location. On Dec 12, 2026 they were mixed (2 to 4 of 10), so re-check before relying on it, and remember one location can differ from another. That is strong today. The only risk is someone recording traffic now and decrypting it with a future quantum computer. So: keep anything that must stay secret for years out of Slack, and make anything short-lived expire.
 
-FIRST: re-check with the quantum-safe-check skill (`slack.com`, `app.slack.com`, `wss-primary.slack.com`, `hooks.slack.com`). If every try now says X25519MLKEM768 (pq-check verdict POST-QUANTUM KX, not MIXED), tell the user the good news and relax rule 1 to normal security habits. MIXED means not yet.
+FIRST: re-check with the quantum-safe-check skill (`slack.com`, `app.slack.com`, `wss-primary.slack.com`, `hooks.slack.com`). If every try now says X25519MLKEM768 (pq-check verdict POST-QUANTUM KX, not MIXED), tell the user the good news: rule 1 can relax to normal security habits for new messages, but cleanup (rule 3) still applies to secrets posted while Slack was classical or mixed, because recorded past traffic stays recorded. If any try is classical (MIXED or CLASSICAL ONLY), rule 1 applies in full.
 
-RULE 1: NEVER IN SLACK (until it upgrades)
+RULE 1: NEVER IN SLACK (while a re-check shows classical or mixed)
 
 - Passwords, recovery codes, one-time codes.
 - API keys, tokens, private keys, webhook URLs, connection strings, `.env` contents.
@@ -38,7 +38,7 @@ RULE 3: CLEAN UP WHAT IS ALREADY THERE
 
 RULE 4: BOTS, CONNECTORS AND WEBHOOKS
 
-- A bot or connector talks to the same Slack servers as people. Same classical lock, same rules. It is not a special hole, but bots post a lot, so set rules once.
+- A bot or connector talks to the same Slack servers as people. Same key exchange, same rules. It is not a special hole, but bots post a lot, so set rules once.
 - Bots never post secrets, tokens, account numbers, or personal data. Scrub output before posting (mask to last 4 at most, or leave it out).
 - Bots post a status and a link to the secure place, not the sensitive content.
 - Give bot tokens the smallest scopes. Rotate them on a schedule. Prefer tokens that expire.
@@ -48,8 +48,8 @@ RULE 4: BOTS, CONNECTORS AND WEBHOOKS
 RULE 5: WHAT YOU CAN AND CANNOT CONTROL
 Slack's servers choose the key exchange. As of Dec 2026 we found no user, client, or admin setting that switches slack.com, app.slack.com, api.slack.com or hooks.slack.com to post-quantum. So the practical mitigations are about what you send, not a toggle.
 
-- Clients: keep the Slack app, your browser and your OS updated. An up-to-date client that offered the hybrid still got classical X25519 from slack.com in our tests, because the server picks. Updating means you get the hybrid the day Slack turns it on; it does not help before that. Be wary of any product that claims to make Slack "quantum-safe".
-- Hybrid hosts that exist: files.slack.com and wss-primary.slack.com each chose the hybrid 10 of 10 tries (Dec 12, 2026, one network location, a post-quantum-capable test client). We did not verify which Slack actions use those hosts, so do not assume uploads or live messages are protected. Rule 1 stays as written.
+- Clients: keep the Slack app, your browser and your OS updated. On Dec 2 and Dec 12, 2026, an up-to-date client that offered the hybrid still sometimes got classical X25519 from slack.com, because the server picks. On Dec 19, 2026 it got the hybrid 10 of 10 tries. An older client that cannot offer the hybrid gets classical either way, so keeping clients updated matters. Be wary of any product that claims to make Slack "quantum-safe".
+- Hybrid hosts: files.slack.com and wss-primary.slack.com each chose the hybrid 10 of 10 tries on Dec 12, 2026, and on Dec 19, 2026 the main hosts did too (one network location, a post-quantum-capable test client). We did not verify which Slack actions use which hosts.
 - Enterprise Key Management (EKM): for Enterprise Grid and Enterprise+ organizations (a paid add-on), EKM lets the organization hold, in its own AWS key service, the keys that encrypt messages and files stored in Slack, and revoke access. That is about stored data and who controls its keys. It does not change the connection's key exchange and is not a post-quantum fix. [OFFICIAL: slack.com/help/articles/360019110974]
 - Admins can: set message and file retention so sensitive history expires (Rule 3), limit who installs apps and bots, and ask the Slack account team what its post-quantum plans are (CISA's list of PQC vendor questions is on the sources page).
 - Nobody outside Slack can control: Slack's choice of key exchange, its certificates, a coworker's old client or hostile Wi-Fi, or what a Slack Connect partner posts. That is why the habit in Rule 1 is the mitigation.
