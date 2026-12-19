@@ -24,7 +24,7 @@ WHAT IS CHANGING
 - Two things happen on every connection: both sides agree on a secret key (key exchange), then scramble everything with it (AES).
 - Quantum computers threaten the key exchange. AES with large keys stays fine.
 - The fix is a hybrid lock: the old one (X25519) plus a new one (ML-KEM, a 2024 U.S. standard). An attacker has to break both. Its name is X25519MLKEM768 on websites and mlkem768x25519-sha256 on SSH.
-- Many big services already use it (Google, Cloudflare, Vercel, Discord, GitLab.com, X, Notion, Linear, on the hosts tested Dec 2026). Some do not yet, including Slack's main servers, GitHub's website and API, and the Microsoft Teams hosts tested (as of Dec 2026). GitHub's SSH already does.
+- Many big services already use it (Google, Cloudflare, Vercel, Discord, GitLab.com, X, Notion, Linear, on the hosts tested Dec 2026). Some do not yet, including GitHub's website and API, and the Microsoft Teams hosts tested (as of Dec 2026). Slack's main servers were on that list too, but on Dec 19, 2026 they picked the hybrid 10 of 10 tries from one test location; re-test before repeating that. GitHub's SSH already does.
 
 WHAT IT DOES NOT MEAN
 
@@ -40,7 +40,7 @@ A little, on the handshake, usually not in a way you'd notice on a desktop. Chro
 WHAT TO DO
 
 1. Check your tools: quantum-safe-check skill.
-2. Keep long-lived secrets out of classical-only chat: slack-quantum-hygiene skill.
+2. Keep long-lived secrets out of chat that tests classical or mixed: slack-quantum-hygiene skill.
 3. Use SSH for git and short-lived tokens: github-quantum-hygiene skill.
 4. Keep phones, browsers and apps updated. Updates bring the new lock automatically.
 

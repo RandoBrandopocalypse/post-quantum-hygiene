@@ -15,8 +15,8 @@ run 'openssl version'
 run "openssl list -tls-groups 2>/dev/null | tr ':' '\n' | grep -i mlkem"
 openssl list -tls-groups | grep -q X25519MLKEM768 && ok "T1 openssl lists X25519MLKEM768" || no T1
 run 'node -p process.versions.openssl'; run 'curl --version | head -1'
-o=$(echo | openssl s_client -connect slack.com:443 -servername slack.com 2>/dev/null | grep -E "Negotiated TLS1.3 group|Peer Temp Key"); echo "$o"
-echo "$o" | grep -qE "Peer Temp Key: X25519|Negotiated TLS1.3 group: X25519MLKEM768" && ok "T2 slack.com default -> X25519 or X25519MLKEM768 (mixed rollout since Dec 12, 2026)" || no "T2 ($o)"
+o=$(TRIES=10 $S/quantum-safe-check/scripts/pq-check.sh slack.com); echo "$o"
+echo "$o" | grep -qE "^slack.com .*POST-QUANTUM KX$" && ok "T2 slack.com -> POST-QUANTUM KX, 10 of 10 tries hybrid (Dec 19, 2026; MIXED, CLASSICAL ONLY or NO ANSWER fails)" || no "T2 ($o)"
 o=$(echo | openssl s_client -connect vercel.com:443 -servername vercel.com 2>/dev/null | grep -E "Negotiated TLS1.3 group|Peer Temp Key"); echo "$o"
 echo "$o" | grep -q "X25519MLKEM768" && ok "T3 vercel.com default -> hybrid (positive control)" || no "T3 ($o)"
 o=$(echo | openssl s_client -connect github.com:443 -servername github.com -groups X25519MLKEM768 2>&1 | grep -E "Negotiated TLS1.3 group|handshake failure"); echo "$o"
@@ -28,7 +28,7 @@ o=$(node -e 'const t=require("tls");const h=process.argv[1];const s=t.connect(44
 o=$(node -e 'const t=require("tls");const h=process.argv[1];const s=t.connect(443,h,{servername:h},()=>{console.log(h,s.getEphemeralKeyInfo().name);s.end()})' gitlab.com); echo "$o"
 [ "$o" = "gitlab.com X25519MLKEM768" ] && ok "T7 node gitlab.com -> hybrid (positive control)" || no "T7 ($o)"
 o=$(TRIES=3 $S/quantum-safe-check/scripts/pq-check.sh slack.com github.com files.slack.com vercel.com no-such-host.invalid); echo "$o"
-echo "$o" | grep -qE "^slack.com .*(MIXED|POST-QUANTUM KX)" && echo "$o" | grep -q "^github.com .*CLASSICAL ONLY" && echo "$o" | grep -q "^vercel.com .*POST-QUANTUM KX" && echo "$o" | grep -q "^files.slack.com .*POST-QUANTUM KX" && echo "$o" | grep -q "no-such-host.invalid .*NO ANSWER" && ok "T8 pq-check.sh verdicts (github classical, slack mixed or post-quantum, post-quantum, no-answer)" || no "T8"
+echo "$o" | grep -qE "^slack.com .*POST-QUANTUM KX$" && echo "$o" | grep -q "^github.com .*CLASSICAL ONLY" && echo "$o" | grep -q "^vercel.com .*POST-QUANTUM KX" && echo "$o" | grep -q "^files.slack.com .*POST-QUANTUM KX" && echo "$o" | grep -q "no-such-host.invalid .*NO ANSWER" && ok "T8 pq-check.sh verdicts (github classical, slack post-quantum only, post-quantum, no-answer)" || no "T8"
 o=$(TRIES=2 $S/quantum-safe-check/scripts/pq-check.sh api.x.com api.notion.com api.linear.app); echo "$o"
 [ "$(echo "$o" | grep -c "POST-QUANTUM KX")" = 3 ] && ok "T8b api.x.com, api.notion.com, api.linear.app use post-quantum key exchange" || no "T8b"
 run 'ssh -Q kex | grep -E "mlkem768x25519|sntrup761x25519"'

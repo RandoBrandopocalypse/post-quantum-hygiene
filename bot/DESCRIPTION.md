@@ -1,6 +1,6 @@
 Quantum Lock Check walks you through a calm, 30-minute checkup of the apps you rely on, so your long-lived secrets stay safe from "harvest now, decrypt later."
 
-What that means: every app connection is locked. Today's lock is strong. A future quantum computer, which does not exist yet, might someday open the old kind of lock, and anyone who records traffic now could open it then. Many big services already use a new hybrid lock (X25519MLKEM768). Some popular ones do not yet, including Slack's main servers and GitHub's website and API (as of December 2026). GitHub's SSH already does.
+What that means: every app connection is locked. Today's lock is strong. A future quantum computer, which does not exist yet, might someday open the old kind of lock, and anyone who records traffic now could open it then. Many big services already use a new hybrid lock (X25519MLKEM768). Some popular ones do not yet, including GitHub's website and API (as of December 2026). Slack's main servers were on that list, but on Dec 19, 2026 they picked the hybrid 10 of 10 tries from one test location; re-test before repeating that. GitHub's SSH already does.
 
 This bot helps you:
 

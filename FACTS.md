@@ -17,6 +17,25 @@ Vantage-point caveat [LIVE]: probes were run from one network location. The cert
 
 ---------------------------------------------------------------------
 
+## 00. Update, Dec 19, 2026: Slack's main hosts picked the hybrid every try [LIVE]
+
+Re-checked at 3:02 AM CST on Sat Dec 19, 2026, same kind of box, 10 tries per host. Raw output: evidence/slack-recheck-2026-12-19.txt.
+
+| Host | Hybrid chosen by default (10 tries) | PQ-only accepted (10 tries) | Verdict |
+|---|---|---|---|
+| slack.com | 10/10 | 10/10 | POST-QUANTUM KX |
+| app.slack.com | 10/10 | 10/10 | POST-QUANTUM KX |
+| api.slack.com | 10/10 | 10/10 | POST-QUANTUM KX |
+| hooks.slack.com | 10/10 | 10/10 | POST-QUANTUM KX |
+| edgeapi.slack.com | 10/10 | 10/10 | POST-QUANTUM KX |
+| wss-primary.slack.com | 10/10 | 10/10 | POST-QUANTUM KX |
+| files.slack.com | 10/10 | 10/10 | POST-QUANTUM KX |
+| github.com, api.github.com | 0/10 | 0/10 | CLASSICAL ONLY (unchanged) |
+
+A separate openssl s_client check (10 default handshakes per Slack host) and curl (5 tries per host) also got X25519MLKEM768 every time. The slack.com certificate came from Let's Encrypt, a public CA. An independent daily tracker (apitracker.io/post-quantum/slack, read Dec 19, 2026) lists slack.com as accepting the hybrid on Dec 19. [3RD]
+
+What this means: from one network location, Slack's main hosts now behave like the hybrid hosts. This is one location on one night, the Dec 12 check was mixed, and I found no Slack announcement, so re-test before repeating it. Past traffic sent while Slack was classical or mixed was still recorded as it was. The Dec 12 and Dec 2 results below are kept as history.
+
 ## 0. Update, Dec 12, 2026: Slack is rolling out the hybrid [LIVE]
 
 Re-checked at 3:01 AM CST on Sat Dec 12, 2026, same kind of box, 10 tries per host. Raw output: evidence/slack-recheck-2026-12-12.txt.

@@ -25,7 +25,9 @@ Checked Dec 2-3, 2026. Labels: [LIVE] our own test (raw output in evidence/), [O
 - [OFFICIAL] Message and file retention: https://slack.com/help/articles/203457187-Customize-message-and-file-retention-policies
 - [OFFICIAL, listing only; document is login-gated and was not read] Salesforce Post-Quantum Cryptography, 2026-03-18: https://compliance.salesforce.com/en/documents/a00Kd00000z7HMjIAM
 - [3RD] PQC Vendor Scorecard Q3 2026 (Slack, Salesforce, Microsoft 365 classical; Zoom meetings hybrid): https://pqprobe.com/static/pqprobe-vendor-assessment-2026-q3.pdf
-- [3RD] Weekly tracker, slack.com classical: https://ather-quantum.com/site/slack.com
+- [3RD] Weekly tracker, slack.com classical when read Dec 2, 2026; re-read Dec 19, 2026, it says slack.com negotiates X25519MLKEM768 (last scanned 2026-12-14): https://ather-quantum.com/site/slack.com
+- [3RD] Daily tracker, slack.com accepted X25519MLKEM768 on 2026-12-19 (read Dec 19, 2026): https://apitracker.io/post-quantum/slack
+- [LIVE] Slack re-check, Dec 19, 2026, 3:02 AM CST: evidence/slack-recheck-2026-12-19.txt
 - [3RD] Same tracker, adoption: 60.7% of the top-10,000 sites it could measure (4,465 of 7,359), 2026-W49, re-read live Dec 2, 11:23 PM CT: https://ather-quantum.com/adoption
 
 ## Peers
