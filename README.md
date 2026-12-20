@@ -2,13 +2,13 @@
 
 [![lint](https://github.com/RandoBrandopocalypse/post-quantum-hygiene/actions/workflows/lint.yml/badge.svg)](https://github.com/RandoBrandopocalypse/post-quantum-hygiene/actions/workflows/lint.yml)
 
-**Status:** v1.3 (Dec 19, 2026), the latest tagged release. v1.2 (Dec 18, 2026) came before it. v1.1 (Dec 5, 2026) was the first. The facts were tested Dec 2, 2026, and the live checks are run by hand.
+**Status:** v1.3 (Dec 19, 2026), the latest tagged release. v1.2 (Dec 18, 2026) came before it. v1.1 (Dec 5, 2026) was the first. The facts were first tested Dec 2, 2026. Slack hosts were re-tested Dec 12 and Dec 19, 2026, from one location on those nights; re-test first. The live checks are run by hand.
 
 I'm a non-coder architect directing AI builders, and I built this pack that way: every claim is tested or labeled, and anything I did not measure says so.
 
 Free skills (and a bot template draft) that help anyone check which of their apps use post-quantum key exchange, and keep secrets out of the ones that do not yet. "Quantum hygiene" is the pack's name, not a promise: nothing here makes anything "quantum-safe".
 
-## The facts in 5 lines (tested Dec 2, 2026)
+## The facts in 5 lines (first tested Dec 2, 2026; Slack hosts re-tested Dec 19, 2026)
 
 1. GitHub's website and API use classical key exchange only (X25519). Post-quantum HTTPS on GitHub is not announced yet. On Dec 2, 2026, Slack's main servers (slack.com, app.slack.com, api.slack.com, hooks.slack.com) were classical only too. **Update, Dec 12, 2026:** Slack is now partway there. From my test location those servers picked the post-quantum hybrid in 2 to 4 of 10 tries, and wss-primary.slack.com (real-time) picked it 10 of 10. Treat Slack as mixed, not upgraded, until every try comes back hybrid (evidence/slack-recheck-2026-12-12.txt). **Update, Dec 19, 2026:** every try came back hybrid. From my test location, slack.com, app.slack.com, api.slack.com, hooks.slack.com, edgeapi.slack.com, wss-primary.slack.com and files.slack.com each picked the post-quantum hybrid 10 of 10 times, and curl agreed 5 of 5. That is one location on one night, and I found no Slack announcement, so re-test before relying on it (evidence/slack-recheck-2026-12-19.txt).
 2. Credit to GitHub: its SSH already offers post-quantum hybrid key exchange (mlkem768x25519-sha256), per GitHub's changelog; I could not measure it. Google, Cloudflare, Vercel, Discord, GitLab.com, X, Notion and Linear already use the hybrid on the HTTPS hosts I tested. The Microsoft Teams hosts I tested showed classical key exchange from my test location on Dec 2, 2026.
@@ -54,7 +54,7 @@ Needs OpenSSL 3.5 or newer (`openssl version`). Older tools, including many curl
 
 `tests/run-tests.sh` runs every command in the skills, using throwaway keys and repos. Some tests check today's facts (for example "github.com is classical"). If one of those fails later, the provider probably upgraded. Re-test and update the facts.
 
-Two checks run in CI without any network: `tests/lint.py` (skill structure and links) and `tests/test-pq-check.sh` (`pq-check.sh` against a stubbed `openssl`). The live suite is not in CI, because it makes real connections and its results change when a provider upgrades.
+Two checks run in CI without any network: `tests/lint.py` (skill structure, links, FACTS.md section numbers, and that the README status line and facts heading name the latest FACTS.md update date) and `tests/test-pq-check.sh` (`pq-check.sh` against a stubbed `openssl`). The live suite is not in CI, because it makes real connections and its results change when a provider upgrades.
 
 ## Limits
 
