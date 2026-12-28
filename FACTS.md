@@ -13,7 +13,7 @@ Labels:
 - [3RD] an independent scanner or report, not the company.
 - [UNVERIFIED] I could not confirm it. Do not say it as fact.
 
-Vantage-point caveat [LIVE]: probes were run from one network location. The certificates returned belonged to the real public services (Sectigo for github.com, Let's Encrypt for slack.com), so the TLS handshake was with the real service. A different region or edge server can answer differently.
+Vantage-point caveat [LIVE]: probes were run from one network location. The certificates returned belonged to the real public services (Sectigo for github.com, Let's Encrypt for slack.com), so the TLS handshake was with the real service. A different region or edge server can answer differently. Update, Dec 28, 2026 [LIVE]: github.com and api.github.com returned a Let's Encrypt certificate (issuer CN=YE2, subject CN=*.github.com), valid from Dec 26, 2026, and the chain verified to ISRG (Verify return code 0). The earlier checks recorded Sectigo for github.com. This is a certificate issuer change, not a key-exchange change: the same night, github.com and api.github.com stayed classical only, 0 of 10 (evidence/github-cert-recheck-2026-12-28.txt).
 
 ---------------------------------------------------------------------
 

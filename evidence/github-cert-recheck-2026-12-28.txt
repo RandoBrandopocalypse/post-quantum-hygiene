@@ -1,0 +1,62 @@
+GitHub certificate re-check, Mon Dec 28, 2026, 01:01 AM PST, one Linux box.
+OpenSSL OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+-- certificate issuers
+github.com: issuer=C=US, O=Let's Encrypt, CN=YE2
+github.com: subject=CN=*.github.com
+github.com: notBefore=Dec 26 00:16:16 2026 GMT
+github.com: notAfter=Mar 26 00:16:15 2027 GMT
+api.github.com: issuer=C=US, O=Let's Encrypt, CN=YE2
+api.github.com: subject=CN=*.github.com
+api.github.com: notBefore=Dec 26 00:16:16 2026 GMT
+api.github.com: notAfter=Mar 26 00:16:15 2027 GMT
+slack.com: issuer=C=US, O=Let's Encrypt, CN=YR2
+slack.com: subject=CN=slack.com
+slack.com: notBefore=Dec 10 16:43:47 2026 GMT
+slack.com: notAfter=Mar 10 16:43:46 2027 GMT
+
+-- github.com chain
+ 0 s:CN=*.github.com
+   i:C=US, O=Let's Encrypt, CN=YE2
+ 1 s:C=US, O=Let's Encrypt, CN=YE2
+   i:C=US, O=ISRG, CN=Root YE
+ 2 s:C=US, O=ISRG, CN=Root YE
+   i:C=US, O=Internet Security Research Group, CN=ISRG Root X2
+ 3 s:C=US, O=Internet Security Research Group, CN=ISRG Root X2
+   i:C=US, O=Internet Security Research Group, CN=ISRG Root X1
+Verify return code: 0 (ok)
+
+-- key exchange, same night (from pqh-slack-recheck.txt)
+Slack re-check, Mon Dec 28, 2026, 01:01 AM PST, one Linux box (same vantage caveat as FACTS.md).
+OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+$ TRIES=10 skills/quantum-safe-check/scripts/pq-check.sh slack.com app.slack.com api.slack.com hooks.slack.com wss-primary.slack.com edgeapi.slack.com files.slack.com github.com api.github.com
+HOST                               DEFAULT                PQ_ONLY    VERDICT
+slack.com                          10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+app.slack.com                      10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+api.slack.com                      10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+hooks.slack.com                    10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+wss-primary.slack.com              10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+edgeapi.slack.com                  10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+files.slack.com                    10/10(X25519MLKEM768)  10/10      POST-QUANTUM KX
+github.com                         0/10(X25519)           0/10       CLASSICAL ONLY
+api.github.com                     0/10(X25519)           0/10       CLASSICAL ONLY
+
+-- curl default, 5 tries each
+slack.com                       ? ? ? ? ?
+app.slack.com                   ? ? ? ? ?
+api.slack.com                   ? ? ? ? ?
+hooks.slack.com                 ? ? ? ? ?
+wss-primary.slack.com           ? ? ? ? ?
+edgeapi.slack.com               ? ? ? ? ?
+
+-- curl default, 5 tries each
+slack.com                       X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768
+app.slack.com                   X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768
+api.slack.com                   X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768
+hooks.slack.com                 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768
+wss-primary.slack.com           X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768
+edgeapi.slack.com               X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768
+files.slack.com                 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768 X25519MLKEM768
+github.com                      x25519 x25519 x25519 x25519 x25519
+api.github.com                  x25519 x25519 x25519 x25519 x25519
