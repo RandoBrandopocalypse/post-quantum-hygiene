@@ -36,7 +36,7 @@ ssh -Q kex | grep -q mlkem768x25519-sha256 && ok "T9 ssh client supports mlkem76
 o=$(timeout 20 ssh -v -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -T -l git github.com 2>&1 | grep -E "kex: algorithm|banner line 0|Connection closed" | head -3); echo "$o"
 echo "$o" | grep -q "kex: algorithm" && ok "T10 live ssh kex to github" || sk "T10 live SSH to github.com: outbound SSH from this network did not reach GitHub (no kex measured)"
 o=$(echo | openssl s_client -connect github.com:443 -servername github.com 2>/dev/null | openssl x509 -noout -issuer); echo "$o"
-echo "$o" | grep -q "Sectigo" && ok "T11 issuer check shows public CA (no TLS inspection)" || no "T11 ($o)"
+echo "$o" | grep -qE "Sectigo|Let.s Encrypt" && ok "T11 issuer check shows public CA (no TLS inspection; Sectigo or Let's Encrypt)" || no "T11 ($o)"
 echo; echo "== github-quantum-hygiene (throwaway repo + key in temp dir)"
 cd "$T" || exit 1; git init -q repo; cd repo || exit 1; git config user.email test@localhost; git config user.name Test
 git remote add origin https://github.com/OWNER/REPO.git; run 'git remote -v'

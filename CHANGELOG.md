@@ -2,6 +2,16 @@
 
 Dates are America/Chicago.
 
+## v1.4 — 2026-12-28 (prepared locally, not released)
+
+What changed: on Dec 28, 2026, at 1:01 AM PST, github.com and api.github.com presented a Let's Encrypt certificate (issuer CN=YE2), valid from Dec 26, 2026. The chain verified to ISRG. Earlier evidence in this pack recorded Sectigo for github.com. Test T11 required the issuer string to contain "Sectigo", so the live suite failed T11 even though the certificate is from a public CA and TLS verification succeeded. T11 now accepts Sectigo or Let's Encrypt, and still fails for any other issuer. FACTS.md keeps the earlier Sectigo note and adds a dated Dec 28 update. Raw output is in evidence/github-cert-recheck-2026-12-28.txt.
+
+Why: the nightly check found a failing test caused by a real certificate-issuer change, not by TLS inspection. GitHub HTTPS key exchange is unchanged: github.com and api.github.com stayed classical only, 0 of 10. Slack's seven hosts stayed post-quantum hybrid, 10 of 10.
+
+Limits: one network location. No GitHub announcement about the certificate issuer was checked. Other network locations are UNMEASURED.
+
+Checks: tests pass=18 fail=0 skip=1 (T18-T20 local sshd: environment skip, UNMEASURED); lint 0 problems; pq-check offline 7 passed, 0 failed; gitleaks 0; scrub-check hits unchanged reviewed false positives only (2 generic, 11 with blocklist); hard-bar 0; Gemini advisory review RELEASED (gemini-3.5-flash-lite), found the v1.4 fix correct and release-worthy; other network locations UNMEASURED.
+
 ## v1.3 — 2026-12-19 (published)
 
 What changed: on Dec 19, 2026, at 3:02 AM CST, Slack's main hosts were no longer mixed. From one test location, slack.com, app.slack.com, api.slack.com, hooks.slack.com and edgeapi.slack.com each picked the post-quantum hybrid (X25519MLKEM768) 10 of 10 times by default and accepted a post-quantum-only handshake 10 of 10 times; wss-primary.slack.com and files.slack.com stayed at 10 of 10. A separate openssl check (10 tries per host) and curl (5 tries per host) agreed. README.md (fact 1 and the Why now note), FACTS.md (new section 0, earlier sections kept as history), the router skill, the Slack skill, the harvest-now skill, the bot template description and SOURCES.md now say so. Raw output is in evidence/slack-recheck-2026-12-19.txt.
