@@ -2,9 +2,9 @@
 
 Dates are America/Chicago.
 
-## v1.4 — 2026-12-28 (prepared locally, not released)
+## v1.4 — 2026-12-28 (published)
 
-What changed: on Dec 28, 2026, at 1:01 AM PST, github.com and api.github.com presented a Let's Encrypt certificate (issuer CN=YE2), valid from Dec 26, 2026. The chain verified to ISRG. Earlier evidence in this pack recorded Sectigo for github.com. Test T11 required the issuer string to contain "Sectigo", so the live suite failed T11 even though the certificate is from a public CA and TLS verification succeeded. T11 now accepts Sectigo or Let's Encrypt, and still fails for any other issuer. FACTS.md keeps the earlier Sectigo note and adds a dated Dec 28 update. Raw output is in evidence/github-cert-recheck-2026-12-28.txt.
+What changed: on Dec 28, 2026, at 3:01 AM CST, github.com and api.github.com presented a Let's Encrypt certificate (issuer CN=YE2), valid from Dec 26, 2026. The chain verified to ISRG. Earlier evidence in this pack recorded Sectigo for github.com. Test T11 required the issuer string to contain "Sectigo", so the live suite failed T11 even though the certificate is from a public CA and TLS verification succeeded. T11 now accepts Sectigo or Let's Encrypt, and still fails for any other issuer. FACTS.md keeps the earlier Sectigo note and adds a dated Dec 28 update. Raw output is in evidence/github-cert-recheck-2026-12-28.txt.
 
 Why: the nightly check found a failing test caused by a real certificate-issuer change, not by TLS inspection. GitHub HTTPS key exchange is unchanged: github.com and api.github.com stayed classical only, 0 of 10. Slack's seven hosts stayed post-quantum hybrid, 10 of 10.
 

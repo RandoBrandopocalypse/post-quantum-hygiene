@@ -2,7 +2,7 @@
 
 [![lint](https://github.com/RandoBrandopocalypse/post-quantum-hygiene/actions/workflows/lint.yml/badge.svg)](https://github.com/RandoBrandopocalypse/post-quantum-hygiene/actions/workflows/lint.yml)
 
-**Status:** v1.3 (Dec 19, 2026), the latest tagged release. v1.2 (Dec 18, 2026) came before it. v1.1 (Dec 5, 2026) was the first. The facts were first tested Dec 2, 2026. Slack hosts were re-tested Dec 12 and Dec 19, 2026, from one location on those nights; re-test first. The live checks are run by hand.
+**Status:** v1.4 (Dec 28, 2026), the latest tagged release. v1.3 (Dec 19, 2026) came before it. v1.1 (Dec 5, 2026) was the first. The facts were first tested Dec 2, 2026. Slack hosts were re-tested Dec 12 and Dec 19, 2026, from one location on those nights; re-test first. The live checks are run by hand.
 
 I'm a non-coder architect directing AI builders, and I built this pack that way: every claim is tested or labeled, and anything I did not measure says so.
 
