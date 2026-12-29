@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Verify a TLS peer certificate against current public CA roots.
 
-Trust anchors come from --cafile, else the OS Mozilla certificate directory.
-Extra CAs installed in the system trust store or in the local CA directory
-are not loaded. Pass/fail does not depend on the issuer's name.
+Trust anchors come from --cafile, else a Mozilla public-root directory or
+bundle shipped by the OS. Extra CAs installed in the system trust store or
+in a local CA directory are not loaded. Pass/fail does not depend on the
+issuer's name.
 
 This still cannot prove the absence of inspection by a CA that is in the
 public root set.
@@ -18,6 +19,17 @@ import tempfile
 from pathlib import Path
 
 DEFAULT_MOZILLA_DIR = Path("/usr/share/ca-certificates/mozilla")
+DEFAULT_PUBLIC_ROOT_FILES = (
+    Path("/usr/share/pki/ca-trust-source/ca-bundle.trust.p11-kit"),
+    Path("/usr/share/ca-certificates/trust-source/mozilla.trust.p11-kit"),
+    Path("/etc/ssl/cert.pem"),
+)
+SYSTEM_CA_BUNDLES = (
+    Path("/etc/ssl/certs/ca-certificates.crt"),
+    Path("/etc/pki/tls/certs/ca-bundle.crt"),
+    Path("/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"),
+    Path("/etc/ca-certificates/extracted/tls-ca-bundle.pem"),
+)
 
 
 def dn_text(name):
@@ -53,7 +65,32 @@ def cert_expired(pem):
 
 
 def mozilla_dir():
-    return Path(os.environ.get("PQH_MOZILLA_CA_DIR", DEFAULT_MOZILLA_DIR))
+    override = os.environ.get("PQH_MOZILLA_CA_DIR")
+    return Path(override) if override else DEFAULT_MOZILLA_DIR
+
+
+def public_root_files():
+    override = os.environ.get("PQH_MOZILLA_CA_FILE")
+    if override:
+        return (Path(override),)
+    if os.environ.get("PQH_MOZILLA_CA_DIR"):
+        return ()
+    return DEFAULT_PUBLIC_ROOT_FILES
+
+
+def is_system_ca_bundle(path):
+    """True when path is a system trust bundle that can include local CAs."""
+    try:
+        resolved = path.resolve()
+    except OSError:
+        return False
+    for bundle in SYSTEM_CA_BUNDLES:
+        try:
+            if bundle.exists() and resolved == bundle.resolve():
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def load_mozilla_dir(directory):
@@ -72,19 +109,42 @@ def load_mozilla_dir(directory):
     return pems, expired
 
 
+def load_mozilla_file(path):
+    """Load current certificates from a Mozilla PEM or p11-kit bundle."""
+    pems = []
+    expired = []
+    text = path.read_text(encoding="utf-8")
+    for pem in split_pems(text):
+        if cert_expired(pem):
+            expired.append(path.name)
+            continue
+        pems.append(pem)
+    return pems, expired
+
+
 def assemble_public_roots(dest):
     """Write current public roots to dest. Never reads the system or local CA dirs."""
+    searched = []
     directory = mozilla_dir()
-    if not (directory.is_dir() and any(directory.glob("*.crt"))):
-        raise RuntimeError(
-            f"Mozilla public CA directory is missing or empty: {directory}"
-        )
-    pems, expired = load_mozilla_dir(directory)
-    source = f"mozilla-dir:{directory}"
-    if not pems:
-        raise RuntimeError(f"no current public CA roots from {source}")
-    dest.write_text("".join(pems), encoding="utf-8")
-    return source, len(pems), expired
+    searched.append(str(directory))
+    if directory.is_dir() and any(directory.glob("*.crt")):
+        pems, expired = load_mozilla_dir(directory)
+        source = f"mozilla-dir:{directory}"
+        if pems:
+            dest.write_text("".join(pems), encoding="utf-8")
+            return source, len(pems), expired
+    for path in public_root_files():
+        searched.append(str(path))
+        if not path.is_file() or is_system_ca_bundle(path):
+            continue
+        pems, expired = load_mozilla_file(path)
+        source = f"mozilla-file:{path}"
+        if pems:
+            dest.write_text("".join(pems), encoding="utf-8")
+            return source, len(pems), expired
+    raise RuntimeError(
+        "Mozilla public CA roots are missing or empty: " + ", ".join(searched)
+    )
 
 
 def verify_peer(host, port, cafile, timeout, address=None):

@@ -329,6 +329,37 @@ def main():
             out,
         )
 
+        bundle = tmp_path / "mozilla.trust.p11-kit"
+        bundle.write_text(public_crt.read_text(encoding="utf-8"), encoding="utf-8")
+        file_env = os.environ.copy()
+        file_env["PQH_MOZILLA_CA_DIR"] = str(empty_dir)
+        file_env["PQH_MOZILLA_CA_FILE"] = str(bundle)
+        rc, out = run_check_roots(file_env)
+        report(
+            rc == 0 and "mozilla-file:" in out,
+            "Mozilla bundle file is used when the directory is empty",
+            out,
+        )
+
+        leaf_key, leaf_crt = make_leaf(tmp_path, "file-leaf", public_key, public_crt, "github.com")
+        server = TlsServer(leaf_crt, leaf_key)
+        try:
+            rc, out = run_verify("github.com", server.port, env=file_env)
+            report(rc == 0 and "VERIFY_OK" in out, "Mozilla bundle file verifies a public CA leaf", out)
+        finally:
+            server.close()
+
+        server = TlsServer(mitm_crt, mitm_key)
+        try:
+            rc, out = run_verify("github.com", server.port, env=file_env)
+            report(
+                rc != 0 and "VERIFY_FAIL" in out,
+                "Mozilla bundle file still rejects an interception certificate",
+                out,
+            )
+        finally:
+            server.close()
+
         server = TlsServer(mitm_crt, mitm_key)
         try:
             rc, out = run_verify("github.com", server.port, env=missing_env)
