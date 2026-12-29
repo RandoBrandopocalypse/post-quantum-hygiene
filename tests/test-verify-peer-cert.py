@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Offline tests for public-CA peer verification (no network).
+
+These checks must fail on the old T11 issuer-name match and pass on the
+public-CA verifier. Live T11 still needs the network; this file does not.
+"""
+import hashlib
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+VERIFY = ROOT / "tests" / "verify-peer-cert.py"
+RUN_TESTS = ROOT / "tests" / "run-tests.sh"
+BUNDLE = ROOT / "tests" / "public-ca-bundle.pem"
+SOURCE = ROOT / "tests" / "public-ca-bundle.SOURCE.txt"
+
+OLD_T11 = """
+o=$(echo | openssl s_client -connect github.com:443 -servername github.com 2>/dev/null | openssl x509 -noout -issuer); echo "$o"
+echo "$o" | grep -qE "Sectigo|Let.s Encrypt" && ok "T11 issuer check shows public CA (no TLS inspection; Sectigo or Let's Encrypt)" || no "T11 ($o)"
+"""
+
+pass_n = 0
+fail_n = 0
+
+
+def report(ok, name, detail=""):
+    global pass_n, fail_n
+    if ok:
+        print(f"PASS {name}")
+        pass_n += 1
+    else:
+        extra = f" ({detail})" if detail else ""
+        print(f"FAIL {name}{extra}")
+        fail_n += 1
+
+
+def t11_problems(text):
+    """Return problems if T11 still matches issuer names or overclaims."""
+    problems = []
+    if "Sectigo" in text or "Let.s Encrypt" in text or "Let's Encrypt" in text:
+        problems.append("T11 must not pass or fail by matching certificate issuer names")
+    if "no TLS inspection" in text:
+        problems.append("T11 must not claim that TLS inspection is absent")
+    if "verify-peer-cert.py" not in text:
+        problems.append("T11 must call tests/verify-peer-cert.py")
+    if "public CA bundle" not in text:
+        problems.append("T11 label must say it verifies against the public CA bundle")
+    return problems
+
+
+def openssl(*args):
+    subprocess.run(["openssl", *args], check=True, capture_output=True)
+
+
+def make_ca(dirpath, name, cn):
+    key = dirpath / f"{name}.key"
+    crt = dirpath / f"{name}.crt"
+    openssl(
+        "req", "-x509", "-newkey", "rsa:2048", "-sha256", "-days", "2", "-nodes",
+        "-keyout", str(key), "-out", str(crt), "-subj", f"/CN={cn}",
+    )
+    return key, crt
+
+
+def make_leaf(dirpath, name, ca_key, ca_crt, dns, days="2"):
+    key = dirpath / f"{name}.key"
+    csr = dirpath / f"{name}.csr"
+    crt = dirpath / f"{name}.crt"
+    ext = dirpath / f"{name}.ext"
+    ext.write_text(f"subjectAltName=DNS:{dns}\n", encoding="utf-8")
+    openssl(
+        "req", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key),
+        "-out", str(csr), "-subj", f"/CN={dns}",
+    )
+    openssl(
+        "x509", "-req", "-in", str(csr), "-CA", str(ca_crt), "-CAkey", str(ca_key),
+        "-CAcreateserial", "-out", str(crt), "-days", days, "-sha256",
+        "-extfile", str(ext),
+    )
+    return key, crt
+
+
+class TlsServer:
+    def __init__(self, certfile, keyfile):
+        self.ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        self.ctx.load_cert_chain(certfile, keyfile)
+        self.sock = socket.socket()
+        self.sock.bind(("127.0.0.1", 0))
+        self.sock.listen(8)
+        self.port = self.sock.getsockname()[1]
+        self.thread = threading.Thread(target=self._serve, daemon=True)
+        self.thread.start()
+
+    def _serve(self):
+        while True:
+            try:
+                conn, _ = self.sock.accept()
+            except OSError:
+                return
+            try:
+                tls = self.ctx.wrap_socket(conn, server_side=True)
+                tls.recv(16)
+                tls.close()
+            except OSError:
+                conn.close()
+
+    def close(self):
+        self.sock.close()
+
+
+def run_verify(host, port, cafile, address="127.0.0.1"):
+    proc = subprocess.run(
+        [
+            sys.executable, str(VERIFY), host,
+            "--port", str(port), "--cafile", str(cafile), "--timeout", "3",
+            "--address", address,
+        ],
+        capture_output=True, text=True,
+    )
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def default_context_accepts(server_hostname, port, cafile, address="127.0.0.1"):
+    """Ordinary verification: a CA added to this context is trusted."""
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.load_verify_locations(cafile=str(cafile))
+    ctx.check_hostname = True
+    ctx.verify_mode = ssl.CERT_REQUIRED
+    try:
+        with socket.create_connection((address, port), timeout=3) as sock:
+            with ctx.wrap_socket(sock, server_hostname=server_hostname):
+                return True
+    except ssl.SSLError:
+        return False
+
+
+def main():
+    old_problems = t11_problems(OLD_T11)
+    report(bool(old_problems), "old T11 issuer-name match is rejected", "; ".join(old_problems))
+
+    current = RUN_TESTS.read_text(encoding="utf-8")
+    current_problems = t11_problems(current)
+    report(not current_problems, "current T11 uses the public CA verifier", "; ".join(current_problems))
+
+    digest = hashlib.sha256(BUNDLE.read_bytes()).hexdigest()
+    source = SOURCE.read_text(encoding="utf-8")
+    report(digest in source, "public CA bundle hash matches SOURCE.txt", digest)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        public_key, public_crt = make_ca(tmp_path, "public", "Test Public CA")
+        rotated_key, rotated_crt = make_ca(tmp_path, "rotated", "Renamed Public CA")
+        intercept_key, intercept_crt = make_ca(tmp_path, "intercept", "Local Intercept CA")
+        public_bundle = tmp_path / "public-bundle.pem"
+        public_bundle.write_text(
+            public_crt.read_text(encoding="utf-8") + rotated_crt.read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        system_plus_intercept = tmp_path / "system-plus-intercept.pem"
+        system_plus_intercept.write_text(
+            public_bundle.read_text(encoding="utf-8") + intercept_crt.read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+
+        leaf_key, leaf_crt = make_leaf(tmp_path, "leaf", public_key, public_crt, "github.com")
+        server = TlsServer(leaf_crt, leaf_key)
+        try:
+            rc, out = run_verify("github.com", server.port, public_bundle)
+            report(rc == 0 and "VERIFY_OK" in out, "public CA leaf for github.com verifies", out)
+            report(
+                default_context_accepts("127.0.0.1", server.port, public_bundle) is False,
+                "hostname mismatch fails ordinary verification",
+            )
+            rc, out = run_verify("wrong.example", server.port, public_bundle)
+            report(rc != 0 and "VERIFY_FAIL" in out, "hostname mismatch fails the verifier", out)
+        finally:
+            server.close()
+
+        rot_key, rot_crt = make_leaf(tmp_path, "rotated-leaf", rotated_key, rotated_crt, "github.com")
+        server = TlsServer(rot_crt, rot_key)
+        try:
+            rc, out = run_verify("github.com", server.port, public_bundle)
+            report(
+                rc == 0 and "VERIFY_OK" in out,
+                "issuer rename still verifies when the new public CA is in the bundle",
+                out,
+            )
+        finally:
+            server.close()
+
+        mitm_key, mitm_crt = make_leaf(
+            tmp_path, "mitm-leaf", intercept_key, intercept_crt, "github.com"
+        )
+        server = TlsServer(mitm_crt, mitm_key)
+        try:
+            ordinary = default_context_accepts("github.com", server.port, system_plus_intercept)
+            report(
+                ordinary,
+                "ordinary verification accepts an interception CA added to the trust store",
+            )
+            rc, out = run_verify("github.com", server.port, public_bundle)
+            report(
+                rc != 0 and "VERIFY_FAIL" in out,
+                "public CA bundle rejects that same interception certificate",
+                out,
+            )
+        finally:
+            server.close()
+
+        exp_key, exp_crt = make_leaf(
+            tmp_path, "expired-leaf", public_key, public_crt, "github.com", days="-1"
+        )
+        server = TlsServer(exp_crt, exp_key)
+        try:
+            rc, out = run_verify("github.com", server.port, public_bundle)
+            report(rc != 0 and "VERIFY_FAIL" in out, "expired certificate fails the verifier", out)
+        finally:
+            server.close()
+
+    print(f"verify-peer-cert offline tests: {pass_n} passed, {fail_n} failed")
+    return 1 if fail_n else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

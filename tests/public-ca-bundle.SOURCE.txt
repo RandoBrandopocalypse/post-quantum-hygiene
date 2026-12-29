@@ -1,0 +1,13 @@
+Public CA bundle used by tests/verify-peer-cert.py and live test T11.
+
+Source: https://curl.se/ca/cacert.pem
+Project notes: https://curl.se/docs/caextract.html
+Mozilla data date in the file: Thu Dec 3 04:12:02 2026 GMT
+Fetched: Dec 29, 2026
+SHA-256: e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12
+License: MPL 2.0 (same as Mozilla's CA certificate data)
+
+T11 verifies github.com against this file only. Extra CAs installed in the
+system trust store are not loaded, so a locally trusted interception CA
+cannot make T11 pass. A CA that is in this public bundle can still issue a
+certificate that verifies.

@@ -54,7 +54,7 @@ Needs OpenSSL 3.5 or newer (`openssl version`). Older tools, including many curl
 
 `tests/run-tests.sh` runs every command in the skills, using throwaway keys and repos. Some tests check today's facts (for example "github.com is classical"). If one of those fails later, the provider probably upgraded. Re-test and update the facts.
 
-Two checks run in CI without any network: `tests/lint.py` (skill structure, links, FACTS.md section numbers, and that the README status line and facts heading name the latest FACTS.md update date) and `tests/test-pq-check.sh` (`pq-check.sh` against a stubbed `openssl`). The live suite is not in CI, because it makes real connections and its results change when a provider upgrades.
+Three checks run in CI without any network: `tests/lint.py` (skill structure, links, FACTS.md section numbers, and that the README status line and facts heading name the latest FACTS.md update date), `tests/test-pq-check.sh` (`pq-check.sh` against a stubbed `openssl`), and `tests/test-verify-peer-cert.py` (T11 verifies github.com against the public CA bundle, not by matching an issuer name). The live suite is not in CI, because it makes real connections and its results change when a provider upgrades.
 
 ## Limits
 
