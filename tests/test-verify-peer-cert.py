@@ -54,7 +54,9 @@ def t11_problems(text):
 
 
 def openssl(*args):
-    subprocess.run(["openssl", *args], check=True, capture_output=True)
+    proc = subprocess.run(["openssl", *args], capture_output=True, text=True)
+    if proc.returncode:
+        raise RuntimeError(proc.stderr.strip() or proc.stdout.strip() or "openssl failed")
 
 
 def make_ca(dirpath, name, cn):
@@ -80,6 +82,50 @@ def make_leaf(dirpath, name, ca_key, ca_crt, dns, days="2"):
     openssl(
         "x509", "-req", "-in", str(csr), "-CA", str(ca_crt), "-CAkey", str(ca_key),
         "-CAcreateserial", "-out", str(crt), "-days", days, "-sha256",
+        "-extfile", str(ext),
+    )
+    return key, crt
+
+
+def make_expired_leaf(dirpath, name, ca_key, ca_crt, dns):
+    """Issue a leaf whose validity window is already over. openssl x509 -days rejects negatives on some builds."""
+    key = dirpath / f"{name}.key"
+    csr = dirpath / f"{name}.csr"
+    crt = dirpath / f"{name}.crt"
+    ext = dirpath / f"{name}.ext"
+    cnf = dirpath / f"{name}.cnf"
+    ext.write_text(f"subjectAltName=DNS:{dns}\n", encoding="utf-8")
+    openssl(
+        "req", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key),
+        "-out", str(csr), "-subj", f"/CN={dns}",
+    )
+    (dirpath / f"{name}.index").write_text("", encoding="utf-8")
+    (dirpath / f"{name}.serial").write_text("01\n", encoding="utf-8")
+    cnf.write_text(
+        "\n".join(
+            [
+                "[ ca ]",
+                "default_ca = default",
+                "[ default ]",
+                f"dir = {dirpath}",
+                f"database = {dirpath / f'{name}.index'}",
+                f"new_certs_dir = {dirpath}",
+                f"certificate = {ca_crt}",
+                f"private_key = {ca_key}",
+                f"serial = {dirpath / f'{name}.serial'}",
+                "default_md = sha256",
+                "policy = policy",
+                "copy_extensions = copy",
+                "[ policy ]",
+                "commonName = supplied",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    openssl(
+        "ca", "-batch", "-config", str(cnf), "-in", str(csr), "-out", str(crt),
+        "-startdate", "20200101000000Z", "-enddate", "20200102000000Z",
         "-extfile", str(ext),
     )
     return key, crt
@@ -212,8 +258,8 @@ def main():
         finally:
             server.close()
 
-        exp_key, exp_crt = make_leaf(
-            tmp_path, "expired-leaf", public_key, public_crt, "github.com", days="-1"
+        exp_key, exp_crt = make_expired_leaf(
+            tmp_path, "expired-leaf", public_key, public_crt, "github.com"
         )
         server = TlsServer(exp_crt, exp_key)
         try:
