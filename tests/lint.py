@@ -5,7 +5,9 @@ Checks: every skill folder has a SKILL.md whose frontmatter name matches the fol
 description; every relative Markdown link resolves inside the repo; shell scripts parse and are
 executable; FACTS.md section numbers are unique consecutive integers; the README status line and
 "facts in 5 lines" heading name the latest FACTS.md update date; FACTS.md sentences that name a
-certificate issuer for a host include a date in that sentence or in the current ## heading.
+certificate issuer for a host include a date in that sentence or in the current ## heading;
+the README status line names the latest RELEASES.md version and either lists every RELEASES.md
+version or points to RELEASES.md.
 CI also runs shellcheck and `node --check` (see .github/workflows/lint.yml).
 The live-network facts suite is separate: tests/run-tests.sh.
 """
@@ -104,6 +106,33 @@ def facts_sentences(line):
     return [part.replace("\u2024", ".") for part in re.split(r"(?<=\.)\s+", protected)]
 
 
+def release_versions(releases):
+    """Return version ids from the RELEASES.md table, in file order."""
+    return re.findall(r"^\| (v\d+\.\d+) \|", releases, re.M)
+
+
+def readme_status_release_problems(status, releases):
+    """README status must name the latest release and not drop earlier ones."""
+    found = []
+    versions = release_versions(releases)
+    if not versions:
+        found.append("RELEASES.md: no version rows found")
+        return found
+    latest = versions[-1]
+    if latest not in status:
+        found.append(
+            f"README.md: status line must name the latest RELEASES.md version ({latest})"
+        )
+    if "RELEASES.md" not in status:
+        missing = [version for version in versions if version not in status]
+        if missing:
+            found.append(
+                "README.md: status line must list every RELEASES.md version "
+                f"or point to RELEASES.md; missing {missing}"
+            )
+    return found
+
+
 def facts_issuer_date_problems(facts):
     """FACTS.md issuer claims must be dated in the sentence or the current ## heading."""
     found = []
@@ -125,9 +154,17 @@ def facts_issuer_date_problems(facts):
 
 facts_path = ROOT / "FACTS.md"
 readme_path = ROOT / "README.md"
+releases_path = ROOT / "RELEASES.md"
 if facts_path.exists() and readme_path.exists():
     facts = facts_path.read_text(encoding="utf-8")
     readme = readme_path.read_text(encoding="utf-8")
+    status = next((ln for ln in readme.splitlines() if ln.startswith("**Status:**")), "")
+    if releases_path.exists():
+        problems.extend(
+            readme_status_release_problems(status, releases_path.read_text(encoding="utf-8"))
+        )
+    else:
+        problems.append("RELEASES.md is missing")
     raw_nums = re.findall(r"^## (\d+)\.", facts, re.M)
     if not raw_nums:
         problems.append("FACTS.md: no numbered ## sections found")
@@ -149,7 +186,6 @@ if facts_path.exists() and readme_path.exists():
     if update_dates:
         year, month, day = max(update_dates)
         latest = f"{MONTH_ABBR[month - 1]} {day}, {year}"
-        status = next((ln for ln in readme.splitlines() if ln.startswith("**Status:**")), "")
         heading = next((ln for ln in readme.splitlines() if ln.startswith("## The facts in 5 lines")), "")
         status_facts = " ".join(
             sentence for sentence in re.split(r"(?<=\.)\s+", status)

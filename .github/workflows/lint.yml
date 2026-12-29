@@ -20,6 +20,8 @@ jobs:
         run: python3 tests/lint.py
       - name: FACTS.md certificate issuer claims are dated (offline)
         run: python3 tests/test-facts-issuer-dates.py
+      - name: README status lists releases or points to RELEASES.md (offline)
+        run: python3 tests/test-readme-status-releases.py
       - name: pq-check.sh behavior with a stub openssl (offline)
         run: bash tests/test-pq-check.sh
       - name: Public CA peer-certificate verifier (offline)
