@@ -11,7 +11,6 @@ import subprocess
 import sys
 import tempfile
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -178,27 +177,6 @@ def run_check_roots(env=None):
     return proc.returncode, proc.stdout + proc.stderr
 
 
-class PemHandler(BaseHTTPRequestHandler):
-    body = b""
-
-    def do_GET(self):
-        self.send_response(200)
-        self.send_header("Content-Type", "application/x-pem-file")
-        self.end_headers()
-        self.wfile.write(self.body)
-
-    def log_message(self, format, *args):
-        return
-
-
-def serve_pem(pem_text):
-    PemHandler.body = pem_text.encode("utf-8")
-    server = ThreadingHTTPServer(("127.0.0.1", 0), PemHandler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    return server
-
-
 def default_context_accepts(server_hostname, port, cafile, address="127.0.0.1"):
     """Ordinary verification: a CA added to this context is trusted."""
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -342,20 +320,25 @@ def main():
 
         empty_dir = tmp_path / "empty-mozilla"
         empty_dir.mkdir()
-        httpd = serve_pem(public_crt.read_text(encoding="utf-8"))
+        missing_env = os.environ.copy()
+        missing_env["PQH_MOZILLA_CA_DIR"] = str(empty_dir)
+        rc, out = run_check_roots(missing_env)
+        report(
+            rc != 0 and "PUBLIC_ROOTS_FAIL" in out and "missing or empty" in out,
+            "missing Mozilla directory fails closed",
+            out,
+        )
+
+        server = TlsServer(mitm_crt, mitm_key)
         try:
-            fetch_env = os.environ.copy()
-            fetch_env["PQH_MOZILLA_CA_DIR"] = str(empty_dir)
-            fetch_env["PQH_PUBLIC_CA_URL"] = f"http://127.0.0.1:{httpd.server_address[1]}/cacert.pem"
-            rc, out = run_check_roots(fetch_env)
+            rc, out = run_verify("github.com", server.port, env=missing_env)
             report(
-                rc == 0 and "mozilla-extract:" in out,
-                "missing Mozilla directory falls back to a fresh public extract",
+                rc != 0 and "VERIFY_FAIL" in out,
+                "missing Mozilla directory does not fall back to the system trust store",
                 out,
             )
         finally:
-            httpd.shutdown()
-            httpd.server_close()
+            server.close()
 
     print(f"verify-peer-cert offline tests: {pass_n} passed, {fail_n} failed")
     return 1 if fail_n else 0

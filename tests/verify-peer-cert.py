@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Verify a TLS peer certificate against current public CA roots.
 
-Trust anchors come from --cafile, else the OS Mozilla certificate directory,
-else a fresh Mozilla extract from curl.se. Extra CAs installed in the system
-trust store or in the local CA directory are not loaded. Pass/fail does not
-depend on the issuer's name.
+Trust anchors come from --cafile, else the OS Mozilla certificate directory.
+Extra CAs installed in the system trust store or in the local CA directory
+are not loaded. Pass/fail does not depend on the issuer's name.
 
 This still cannot prove the absence of inspection by a CA that is in the
 public root set.
@@ -16,11 +15,9 @@ import ssl
 import subprocess
 import sys
 import tempfile
-import urllib.request
 from pathlib import Path
 
 DEFAULT_MOZILLA_DIR = Path("/usr/share/ca-certificates/mozilla")
-DEFAULT_PUBLIC_CA_URL = "https://curl.se/ca/cacert.pem"
 
 
 def dn_text(name):
@@ -59,10 +56,6 @@ def mozilla_dir():
     return Path(os.environ.get("PQH_MOZILLA_CA_DIR", DEFAULT_MOZILLA_DIR))
 
 
-def public_ca_url():
-    return os.environ.get("PQH_PUBLIC_CA_URL", DEFAULT_PUBLIC_CA_URL)
-
-
 def load_mozilla_dir(directory):
     """Load current certificates from a Mozilla-style directory of .crt files."""
     pems = []
@@ -79,31 +72,15 @@ def load_mozilla_dir(directory):
     return pems, expired
 
 
-def fetch_mozilla_extract(url):
-    """Download the current curl.se Mozilla extract. Used when the OS dir is absent."""
-    with urllib.request.urlopen(url, timeout=15) as response:
-        text = response.read().decode("utf-8")
-    pems = []
-    expired = []
-    for pem in split_pems(text):
-        if cert_expired(pem):
-            expired.append("fetched-cert")
-            continue
-        pems.append(pem)
-    return pems, expired
-
-
 def assemble_public_roots(dest):
     """Write current public roots to dest. Never reads the system or local CA dirs."""
     directory = mozilla_dir()
-    expired = []
-    source = ""
-    if directory.is_dir() and any(directory.glob("*.crt")):
-        pems, expired = load_mozilla_dir(directory)
-        source = f"mozilla-dir:{directory}"
-    else:
-        pems, expired = fetch_mozilla_extract(public_ca_url())
-        source = f"mozilla-extract:{public_ca_url()}"
+    if not (directory.is_dir() and any(directory.glob("*.crt"))):
+        raise RuntimeError(
+            f"Mozilla public CA directory is missing or empty: {directory}"
+        )
+    pems, expired = load_mozilla_dir(directory)
+    source = f"mozilla-dir:{directory}"
     if not pems:
         raise RuntimeError(f"no current public CA roots from {source}")
     dest.write_text("".join(pems), encoding="utf-8")
