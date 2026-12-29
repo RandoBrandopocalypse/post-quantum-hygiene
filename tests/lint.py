@@ -111,6 +111,14 @@ def release_versions(releases):
     return re.findall(r"^\| (v\d+\.\d+) \|", releases, re.M)
 
 
+def status_names_version(status, version):
+    """True when status names this version id, not a longer id that contains it."""
+    return re.search(
+        rf"(?<![0-9A-Za-z.]){re.escape(version)}(?!\d)(?!\.\d)",
+        status,
+    ) is not None
+
+
 def readme_status_release_problems(status, releases):
     """README status must name the latest release and not drop earlier ones."""
     found = []
@@ -119,12 +127,14 @@ def readme_status_release_problems(status, releases):
         found.append("RELEASES.md: no version rows found")
         return found
     latest = versions[-1]
-    if latest not in status:
+    if not status_names_version(status, latest):
         found.append(
             f"README.md: status line must name the latest RELEASES.md version ({latest})"
         )
     if "RELEASES.md" not in status:
-        missing = [version for version in versions if version not in status]
+        missing = [
+            version for version in versions if not status_names_version(status, version)
+        ]
         if missing:
             found.append(
                 "README.md: status line must list every RELEASES.md version "

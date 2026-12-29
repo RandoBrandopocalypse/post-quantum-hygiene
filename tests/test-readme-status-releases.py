@@ -71,9 +71,25 @@ def main():
     versions = release_versions(releases)
     latest = versions[-1]
 
+    dropped = "v1.2" if "v1.2" in versions else next(
+        version for version in versions if version != latest
+    )
+    dropped_status = (
+        f"**Status:** {latest} (Dec 28, 2026), the latest tagged release. "
+        + " ".join(version for version in versions if version != dropped)
+        + ". The facts were first tested Dec 2, 2026. "
+        "Slack hosts were re-tested Dec 12 and Dec 19, 2026, from one location on those nights; re-test first."
+    )
+    rc, out = run_lint(readme_text=with_status(readme, dropped_status))
+    report(
+        rc != 0 and "missing" in out and dropped in out,
+        "status that drops an earlier RELEASES.md version is rejected",
+        out,
+    )
+
     rc, out = run_lint(readme_text=with_status(readme, OLD_STATUS))
     report(
-        rc != 0 and "RELEASES.md" in out,
+        rc != 0 and "missing" in out and "v1.2" in out,
         "status that drops v1.2 is rejected",
         out,
     )
@@ -123,6 +139,26 @@ def main():
     report(
         rc == 0,
         "pointer that names a future latest release and RELEASES.md passes",
+        out,
+    )
+
+    substring_releases = releases.rstrip() + (
+        "\n| v1.10 | 2027-02-01 | Substring fixture release. | lint 0 | "
+        "https://example.invalid/v1.10 |\n"
+    )
+    substring_status = (
+        "**Status:** v1.10 (Feb 1, 2027), the latest tagged release. "
+        + " ".join(version for version in versions if version != "v1.1")
+        + ". The facts were first tested Dec 2, 2026. "
+        "Slack hosts were re-tested Dec 12 and Dec 19, 2026, from one location on those nights; re-test first."
+    )
+    rc, out = run_lint(
+        readme_text=with_status(readme, substring_status),
+        releases_text=substring_releases,
+    )
+    report(
+        rc != 0 and "missing" in out and "v1.1" in out,
+        "status that names v1.10 does not count as naming v1.1",
         out,
     )
 
