@@ -3,8 +3,8 @@
 
 Trust anchors come from --cafile, else a Mozilla public-root directory or
 bundle shipped by the OS. Extra CAs installed in the system trust store or
-in a local CA directory are not loaded. Pass/fail does not depend on the
-issuer's name.
+in a local CA directory are not loaded. Distrusted p11-kit objects are
+skipped. Pass/fail does not depend on the issuer's name.
 
 This still cannot prove the absence of inspection by a CA that is in the
 public root set.
@@ -22,6 +22,7 @@ DEFAULT_MOZILLA_DIR = Path("/usr/share/ca-certificates/mozilla")
 DEFAULT_PUBLIC_ROOT_FILES = (
     Path("/usr/share/pki/ca-trust-source/ca-bundle.trust.p11-kit"),
     Path("/usr/share/ca-certificates/trust-source/mozilla.trust.p11-kit"),
+    Path("/usr/share/pki/trust/ca-certificates-mozilla.trust.p11-kit"),
     Path("/etc/ssl/cert.pem"),
 )
 SYSTEM_CA_BUNDLES = (
@@ -29,6 +30,7 @@ SYSTEM_CA_BUNDLES = (
     Path("/etc/pki/tls/certs/ca-bundle.crt"),
     Path("/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"),
     Path("/etc/ca-certificates/extracted/tls-ca-bundle.pem"),
+    Path("/etc/ssl/ca-bundle.pem"),
 )
 
 
@@ -52,6 +54,62 @@ def split_pems(text):
         if line.strip() == "-----END CERTIFICATE-----":
             blocks.append("\n".join(current) + "\n")
             current = []
+    return blocks
+
+
+def p11_kit_attr(line):
+    """Return (name, value) for a p11-kit attribute line, else None."""
+    stripped = line.strip()
+    if not stripped or stripped.startswith("#") or stripped.startswith("-----"):
+        return None
+    if ":" in stripped:
+        name, value = stripped.split(":", 1)
+    elif "=" in stripped:
+        name, value = stripped.split("=", 1)
+    else:
+        return None
+    return name.strip().lower(), value.strip().lower()
+
+
+def p11_kit_object_distrusted(attrs):
+    """True when a p11-kit object is not a current TLS trust anchor."""
+    if attrs.get("x-distrusted") == "true":
+        return True
+    if attrs.get("trusted") == "false":
+        return True
+    return False
+
+
+def split_p11_kit_pems(text):
+    """Return PEM certificates from a p11-kit file, skipping distrusted objects."""
+    if "[p11-kit-object-v1]" not in text:
+        return split_pems(text)
+    blocks = []
+    for obj in text.split("[p11-kit-object-v1]")[1:]:
+        attrs = {}
+        pems = []
+        current = []
+        in_pem = False
+        for line in obj.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("-----BEGIN "):
+                in_pem = True
+                current = [line]
+                continue
+            if in_pem:
+                current.append(line)
+                if stripped.startswith("-----END "):
+                    pems.append("\n".join(current) + "\n")
+                    in_pem = False
+                continue
+            parsed = p11_kit_attr(line)
+            if parsed:
+                attrs[parsed[0]] = parsed[1]
+        if p11_kit_object_distrusted(attrs):
+            continue
+        for pem in pems:
+            if "-----BEGIN CERTIFICATE-----" in pem:
+                blocks.append(pem)
     return blocks
 
 
@@ -114,7 +172,7 @@ def load_mozilla_file(path):
     pems = []
     expired = []
     text = path.read_text(encoding="utf-8")
-    for pem in split_pems(text):
+    for pem in split_p11_kit_pems(text):
         if cert_expired(pem):
             expired.append(path.name)
             continue

@@ -4,6 +4,7 @@
 These checks must fail on the old T11 issuer-name match and pass on the
 public-CA verifier. Live T11 still needs the network; this file does not.
 """
+import importlib.util
 import os
 import socket
 import ssl
@@ -175,6 +176,27 @@ def run_check_roots(env=None):
         capture_output=True, text=True, env=env,
     )
     return proc.returncode, proc.stdout + proc.stderr
+
+
+def load_verify_module():
+    spec = importlib.util.spec_from_file_location("verify_peer_cert", VERIFY)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def p11_kit_object(pem, trusted=None, distrusted=None, after_cert=False):
+    """Return one p11-kit object. Trust flags may follow the certificate."""
+    lines = ["[p11-kit-object-v1]"]
+    flags = []
+    if trusted is not None:
+        flags.append(f"trusted: {'true' if trusted else 'false'}")
+    if distrusted is not None:
+        flags.append(f"x-distrusted: {'true' if distrusted else 'false'}")
+    body = pem if pem.endswith("\n") else pem + "\n"
+    if after_cert:
+        return "\n".join(lines) + "\n" + body + "\n".join(flags) + "\n"
+    return "\n".join(lines + flags) + "\n" + body
 
 
 def default_context_accepts(server_hostname, port, cafile, address="127.0.0.1"):
@@ -366,6 +388,58 @@ def main():
             report(
                 rc != 0 and "VERIFY_FAIL" in out,
                 "missing Mozilla directory does not fall back to the system trust store",
+                out,
+            )
+        finally:
+            server.close()
+
+        verify = load_verify_module()
+        suse_bundle = Path("/usr/share/pki/trust/ca-certificates-mozilla.trust.p11-kit")
+        suse_system = Path("/etc/ssl/ca-bundle.pem")
+        report(
+            suse_bundle in verify.DEFAULT_PUBLIC_ROOT_FILES,
+            "SUSE Mozilla bundle path is a public-root source",
+        )
+        report(
+            suse_system in verify.SYSTEM_CA_BUNDLES,
+            "SUSE system CA bundle is excluded from public roots",
+        )
+
+        p11_bundle = tmp_path / "mixed.trust.p11-kit"
+        p11_bundle.write_text(
+            p11_kit_object(public_crt.read_text(encoding="utf-8"), trusted=True)
+            + p11_kit_object(
+                intercept_crt.read_text(encoding="utf-8"),
+                trusted=False,
+                distrusted=True,
+                after_cert=True,
+            ),
+            encoding="utf-8",
+        )
+        p11_env = os.environ.copy()
+        p11_env["PQH_MOZILLA_CA_DIR"] = str(empty_dir)
+        p11_env["PQH_MOZILLA_CA_FILE"] = str(p11_bundle)
+        rc, out = run_check_roots(p11_env)
+        report(
+            rc == 0 and "count=1" in out,
+            "p11-kit loader keeps only the trusted root",
+            out,
+        )
+
+        leaf_key, leaf_crt = make_leaf(tmp_path, "p11-leaf", public_key, public_crt, "github.com")
+        server = TlsServer(leaf_crt, leaf_key)
+        try:
+            rc, out = run_verify("github.com", server.port, env=p11_env)
+            report(rc == 0 and "VERIFY_OK" in out, "trusted p11-kit root verifies a public CA leaf", out)
+        finally:
+            server.close()
+
+        server = TlsServer(mitm_crt, mitm_key)
+        try:
+            rc, out = run_verify("github.com", server.port, env=p11_env)
+            report(
+                rc != 0 and "VERIFY_FAIL" in out,
+                "distrusted p11-kit root is not a trust anchor",
                 out,
             )
         finally:
