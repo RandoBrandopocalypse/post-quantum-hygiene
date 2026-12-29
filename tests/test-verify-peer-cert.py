@@ -4,20 +4,19 @@
 These checks must fail on the old T11 issuer-name match and pass on the
 public-CA verifier. Live T11 still needs the network; this file does not.
 """
-import hashlib
+import os
 import socket
 import ssl
 import subprocess
 import sys
 import tempfile
 import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 VERIFY = ROOT / "tests" / "verify-peer-cert.py"
 RUN_TESTS = ROOT / "tests" / "run-tests.sh"
-BUNDLE = ROOT / "tests" / "public-ca-bundle.pem"
-SOURCE = ROOT / "tests" / "public-ca-bundle.SOURCE.txt"
 
 OLD_T11 = """
 o=$(echo | openssl s_client -connect github.com:443 -servername github.com 2>/dev/null | openssl x509 -noout -issuer); echo "$o"
@@ -48,8 +47,8 @@ def t11_problems(text):
         problems.append("T11 must not claim that TLS inspection is absent")
     if "verify-peer-cert.py" not in text:
         problems.append("T11 must call tests/verify-peer-cert.py")
-    if "public CA bundle" not in text:
-        problems.append("T11 label must say it verifies against the public CA bundle")
+    if "public CA roots" not in text:
+        problems.append("T11 label must say it verifies against current public CA roots")
     return problems
 
 
@@ -159,16 +158,45 @@ class TlsServer:
         self.sock.close()
 
 
-def run_verify(host, port, cafile, address="127.0.0.1"):
+def run_verify(host, port, cafile=None, address="127.0.0.1", env=None):
+    cmd = [
+        sys.executable, str(VERIFY), host,
+        "--port", str(port), "--timeout", "3",
+        "--address", address,
+    ]
+    if cafile is not None:
+        cmd.extend(["--cafile", str(cafile)])
+    proc = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def run_check_roots(env=None):
     proc = subprocess.run(
-        [
-            sys.executable, str(VERIFY), host,
-            "--port", str(port), "--cafile", str(cafile), "--timeout", "3",
-            "--address", address,
-        ],
-        capture_output=True, text=True,
+        [sys.executable, str(VERIFY), "--check-public-roots"],
+        capture_output=True, text=True, env=env,
     )
     return proc.returncode, proc.stdout + proc.stderr
+
+
+class PemHandler(BaseHTTPRequestHandler):
+    body = b""
+
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-pem-file")
+        self.end_headers()
+        self.wfile.write(self.body)
+
+    def log_message(self, format, *args):
+        return
+
+
+def serve_pem(pem_text):
+    PemHandler.body = pem_text.encode("utf-8")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), PemHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server
 
 
 def default_context_accepts(server_hostname, port, cafile, address="127.0.0.1"):
@@ -192,10 +220,6 @@ def main():
     current = RUN_TESTS.read_text(encoding="utf-8")
     current_problems = t11_problems(current)
     report(not current_problems, "current T11 uses the public CA verifier", "; ".join(current_problems))
-
-    digest = hashlib.sha256(BUNDLE.read_bytes()).hexdigest()
-    source = SOURCE.read_text(encoding="utf-8")
-    report(digest in source, "public CA bundle hash matches SOURCE.txt", digest)
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
@@ -267,6 +291,71 @@ def main():
             report(rc != 0 and "VERIFY_FAIL" in out, "expired certificate fails the verifier", out)
         finally:
             server.close()
+
+        mozilla_dir = tmp_path / "mozilla"
+        local_dir = tmp_path / "local"
+        mozilla_dir.mkdir()
+        local_dir.mkdir()
+        (mozilla_dir / "public.crt").write_text(public_crt.read_text(encoding="utf-8"), encoding="utf-8")
+        (local_dir / "intercept.crt").write_text(intercept_crt.read_text(encoding="utf-8"), encoding="utf-8")
+        env = os.environ.copy()
+        env["PQH_MOZILLA_CA_DIR"] = str(mozilla_dir)
+        env["PQH_LOCAL_CA_DIR"] = str(local_dir)
+        rc, out = run_check_roots(env)
+        report(
+            rc == 0 and "PUBLIC_ROOTS_OK" in out and "mozilla-dir:" in out,
+            "public roots load from the Mozilla directory",
+            out,
+        )
+
+        leaf_key, leaf_crt = make_leaf(tmp_path, "mozilla-leaf", public_key, public_crt, "github.com")
+        server = TlsServer(leaf_crt, leaf_key)
+        try:
+            rc, out = run_verify("github.com", server.port, env=env)
+            report(rc == 0 and "VERIFY_OK" in out, "Mozilla directory roots verify a public CA leaf", out)
+        finally:
+            server.close()
+
+        server = TlsServer(mitm_crt, mitm_key)
+        try:
+            rc, out = run_verify("github.com", server.port, env=env)
+            report(
+                rc != 0 and "VERIFY_FAIL" in out,
+                "local interception CA directory is ignored",
+                out,
+            )
+        finally:
+            server.close()
+
+        expired_root_key, expired_root_crt = make_expired_leaf(
+            tmp_path, "expired-root", public_key, public_crt, "expired-root.example"
+        )
+        (mozilla_dir / "expired.crt").write_text(
+            expired_root_crt.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        rc, out = run_check_roots(env)
+        report(
+            rc == 0 and "EXPIRED_ROOT expired.crt" in out,
+            "expired public root is detected and skipped",
+            out,
+        )
+
+        empty_dir = tmp_path / "empty-mozilla"
+        empty_dir.mkdir()
+        httpd = serve_pem(public_crt.read_text(encoding="utf-8"))
+        try:
+            fetch_env = os.environ.copy()
+            fetch_env["PQH_MOZILLA_CA_DIR"] = str(empty_dir)
+            fetch_env["PQH_PUBLIC_CA_URL"] = f"http://127.0.0.1:{httpd.server_address[1]}/cacert.pem"
+            rc, out = run_check_roots(fetch_env)
+            report(
+                rc == 0 and "mozilla-extract:" in out,
+                "missing Mozilla directory falls back to a fresh public extract",
+                out,
+            )
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
 
     print(f"verify-peer-cert offline tests: {pass_n} passed, {fail_n} failed")
     return 1 if fail_n else 0
