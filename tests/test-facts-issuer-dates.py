@@ -82,6 +82,17 @@ def main():
     rc, out = run_lint_with_facts(abbr_dated)
     report(rc == 0, "issuer claim dated with an abbreviated month is accepted", out)
 
+    maybe_dated = current.replace(
+        DATED_CLAIM,
+        "github.com certificate came from Sectigo, maybe. Rechecked Dec 2, 2026.",
+    )
+    rc, out = run_lint_with_facts(maybe_dated)
+    report(
+        rc != 0 and "certificate issuer claim must include a date" in out,
+        "a word ending in a month prefix does not borrow the next sentence's date",
+        out,
+    )
+
     heading_missing = current.replace(
         "## 0. Update, Dec 19, 2026: Slack's main hosts picked the hybrid every try [LIVE]",
         "## 0. Slack hosts",
