@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
 """Offline tests for dated FACTS.md certificate-issuer claims."""
-import importlib.util
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LINT = ROOT / "tests" / "lint.py"
 FACTS = ROOT / "FACTS.md"
 
-OLD_LINE = (
-    "Vantage-point caveat [LIVE]: probes were run from one network location. "
+DATED_CLAIM = (
+    "On Dec 2, 2026, the certificates returned belonged to the real public services "
+    "(Sectigo for github.com, Let's Encrypt for slack.com), so the TLS handshake "
+    "was with the real service."
+)
+UNDATED_CLAIM = (
     "The certificates returned belonged to the real public services "
     "(Sectigo for github.com, Let's Encrypt for slack.com), so the TLS handshake "
     "was with the real service."
 )
+HEADING_CLAIM = "github.com certificate came from Let's Encrypt."
 
 pass_n = 0
 fail_n = 0
@@ -30,38 +36,56 @@ def report(ok, name, detail=""):
         fail_n += 1
 
 
-def load_lint():
-    spec = importlib.util.spec_from_file_location("lint", LINT)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def run_lint_with_facts(facts_text):
+    with tempfile.TemporaryDirectory() as tmp:
+        dest = Path(tmp) / "repo"
+        shutil.copytree(ROOT, dest, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        (dest / "FACTS.md").write_text(facts_text, encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, "tests/lint.py"],
+            cwd=dest, capture_output=True, text=True,
+        )
+        return proc.returncode, proc.stdout + proc.stderr
 
 
 def main():
-    lint = load_lint()
-    old_problems = lint.facts_issuer_date_problems(OLD_LINE)
-    report(bool(old_problems), "undated Sectigo issuer claim is rejected", "; ".join(old_problems))
+    current = FACTS.read_text(encoding="utf-8")
+    rc, out = run_lint_with_facts(current)
+    report(rc == 0, "current FACTS.md issuer claims are dated", out)
 
-    dated = OLD_LINE.replace(
-        "The certificates returned",
-        "On Dec 2, 2026, the certificates returned",
-    )
+    undated = current.replace(DATED_CLAIM, UNDATED_CLAIM)
+    rc, out = run_lint_with_facts(undated)
     report(
-        not lint.facts_issuer_date_problems(dated),
-        "same issuer claim passes once the sentence is dated",
+        rc != 0 and "certificate issuer claim must include a date" in out,
+        "undated Sectigo issuer claim is rejected",
+        out,
     )
 
-    heading_dated = (
-        "## 0. Update, Dec 19, 2026: Slack hosts\n"
-        "The slack.com certificate came from Let's Encrypt, a public CA.\n"
+    rc, out = run_lint_with_facts(undated.replace(UNDATED_CLAIM, DATED_CLAIM))
+    report(rc == 0, "same issuer claim passes once the sentence is dated", out)
+
+    heading_ok = current.replace(
+        "## 0. Update, Dec 19, 2026: Slack's main hosts picked the hybrid every try [LIVE]\n",
+        "## 0. Update, Dec 19, 2026: Slack's main hosts picked the hybrid every try [LIVE]\n"
+        + HEADING_CLAIM
+        + "\n",
     )
+    rc, out = run_lint_with_facts(heading_ok)
+    report(rc == 0, "issuer claim under a dated ## heading is accepted", out)
+
+    heading_missing = current.replace(
+        "## 0. Update, Dec 19, 2026: Slack's main hosts picked the hybrid every try [LIVE]",
+        "## 0. Slack hosts",
+    ).replace(
+        "## 0. Slack hosts\n",
+        "## 0. Slack hosts\n" + HEADING_CLAIM + "\n",
+    )
+    rc, out = run_lint_with_facts(heading_missing)
     report(
-        not lint.facts_issuer_date_problems(heading_dated),
-        "issuer claim under a dated ## heading is accepted",
+        rc != 0 and "certificate issuer claim must include a date" in out,
+        "issuer claim under an undated ## heading is rejected",
+        out,
     )
-
-    current = lint.facts_issuer_date_problems(FACTS.read_text(encoding="utf-8"))
-    report(not current, "current FACTS.md issuer claims are dated", "; ".join(current))
 
     print(f"facts issuer-date tests: {pass_n} passed, {fail_n} failed")
     return 1 if fail_n else 0
