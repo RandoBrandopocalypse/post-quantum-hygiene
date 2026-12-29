@@ -90,6 +90,48 @@ ISSUER_CLAIM = re.compile(
 )
 
 
+<<<<<<< Updated upstream
+=======
+def release_versions(releases):
+    """Return version ids from the RELEASES.md table, in file order."""
+    return re.findall(r"^\| (v\d+\.\d+) \|", releases, re.M)
+
+
+def readme_status_release_problems(status, releases):
+    """README status must name the latest release and not drop earlier ones."""
+    found = []
+    versions = release_versions(releases)
+    if not versions:
+        found.append("RELEASES.md: no version rows found")
+        return found
+    latest = versions[-1]
+    if latest not in status:
+        found.append(
+            f"README.md: status line must name the latest RELEASES.md version ({latest})"
+        )
+    if "RELEASES.md" not in status:
+        missing = [version for version in versions if version not in status]
+        if missing:
+            found.append(
+                "README.md: status line must list every RELEASES.md version "
+                f"or point to RELEASES.md; missing {missing}"
+            )
+    return found
+
+
+MONTH_ABBR_DOT = re.compile(
+    r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.",
+    re.I,
+)
+
+
+def facts_sentences(line):
+    """Split a line into sentences without breaking on month abbreviations."""
+    protected = MONTH_ABBR_DOT.sub(lambda match: match.group(0)[:-1] + "\u2024", line)
+    return [part.replace("\u2024", ".") for part in re.split(r"(?<=\.)\s+", protected)]
+
+
+>>>>>>> Stashed changes
 def facts_issuer_date_problems(facts):
     """FACTS.md issuer claims must be dated in the sentence or the current ## heading."""
     found = []
@@ -97,7 +139,7 @@ def facts_issuer_date_problems(facts):
     for raw_line in facts.splitlines():
         if raw_line.startswith("## "):
             heading = raw_line
-        for sentence in re.split(r"(?<=\.)\s+", raw_line):
+        for sentence in facts_sentences(raw_line):
             if not ISSUER_CLAIM.search(sentence):
                 continue
             if parse_dates(sentence) or parse_dates(heading):

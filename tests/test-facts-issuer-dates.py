@@ -73,6 +73,15 @@ def main():
     rc, out = run_lint_with_facts(heading_ok)
     report(rc == 0, "issuer claim under a dated ## heading is accepted", out)
 
+    abbr_dated = current.replace(
+        DATED_CLAIM,
+        "On Dec. 2, 2026, the certificates returned belonged to the real public services "
+        "(Sectigo for github.com, Let's Encrypt for slack.com), so the TLS handshake "
+        "was with the real service.",
+    )
+    rc, out = run_lint_with_facts(abbr_dated)
+    report(rc == 0, "issuer claim dated with an abbreviated month is accepted", out)
+
     heading_missing = current.replace(
         "## 0. Update, Dec 19, 2026: Slack's main hosts picked the hybrid every try [LIVE]",
         "## 0. Slack hosts",
