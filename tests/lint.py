@@ -4,8 +4,9 @@
 Checks: every skill folder has a SKILL.md whose frontmatter name matches the folder and has a
 description; every relative Markdown link resolves inside the repo; shell scripts parse and are
 executable; FACTS.md section numbers are unique consecutive integers; the README status line and
-"facts in 5 lines" heading name the latest FACTS.md update date. CI also runs shellcheck and
-`node --check` (see .github/workflows/lint.yml).
+"facts in 5 lines" heading name the latest FACTS.md update date; FACTS.md sentences that name a
+certificate issuer for a host include a date in that sentence or in the current ## heading.
+CI also runs shellcheck and `node --check` (see .github/workflows/lint.yml).
 The live-network facts suite is separate: tests/run-tests.sh.
 """
 import re
@@ -81,6 +82,47 @@ def parse_dates(text):
     return found
 
 
+ISSUER_CLAIM = re.compile(
+    r"(Sectigo|Let's Encrypt|issuer CN=).{0,120}(github\.com|slack\.com|api\.github\.com)"
+    r"|(github\.com|slack\.com|api\.github\.com).{0,120}(Sectigo|Let's Encrypt|issuer CN=)"
+    r"|certificate came from",
+    re.I,
+)
+
+
+MONTH_ABBR_DOT = re.compile(
+    r"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|"
+    r"Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|"
+    r"Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.",
+    re.I,
+)
+
+
+def facts_sentences(line):
+    """Split a line into sentences without breaking on month abbreviations."""
+    protected = MONTH_ABBR_DOT.sub(lambda match: match.group(0)[:-1] + "\u2024", line)
+    return [part.replace("\u2024", ".") for part in re.split(r"(?<=\.)\s+", protected)]
+
+
+def facts_issuer_date_problems(facts):
+    """FACTS.md issuer claims must be dated in the sentence or the current ## heading."""
+    found = []
+    heading = ""
+    for raw_line in facts.splitlines():
+        if raw_line.startswith("## "):
+            heading = raw_line
+        for sentence in facts_sentences(raw_line):
+            if not ISSUER_CLAIM.search(sentence):
+                continue
+            if parse_dates(sentence) or parse_dates(heading):
+                continue
+            found.append(
+                "FACTS.md: certificate issuer claim must include a date in the "
+                f"same sentence or its ## heading: {sentence.strip()}"
+            )
+    return found
+
+
 facts_path = ROOT / "FACTS.md"
 readme_path = ROOT / "README.md"
 if facts_path.exists() and readme_path.exists():
@@ -99,6 +141,7 @@ if facts_path.exists() and readme_path.exists():
                 "FACTS.md: section numbers must be unique and consecutive, "
                 f"got {raw_nums}"
             )
+    problems.extend(facts_issuer_date_problems(facts))
     update_dates = []
     for line in facts.splitlines():
         if re.match(r"^## \d+\. Update,", line):

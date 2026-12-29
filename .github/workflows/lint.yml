@@ -18,6 +18,8 @@ jobs:
           node-version: 24
       - name: Skill structure and links (offline)
         run: python3 tests/lint.py
+      - name: FACTS.md certificate issuer claims are dated (offline)
+        run: python3 tests/test-facts-issuer-dates.py
       - name: pq-check.sh behavior with a stub openssl (offline)
         run: bash tests/test-pq-check.sh
       - name: Public CA peer-certificate verifier (offline)
